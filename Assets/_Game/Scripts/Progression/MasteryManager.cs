@@ -215,6 +215,29 @@ public sealed class MasteryManager : MonoBehaviour
         return null;
     }
 
+    /// <summary>Перечитывает мастерство и косметику после облачной синхронизации.</summary>
+    public void ReloadFromStorage()
+    {
+        data = new ProfileData();
+
+        Load();
+        EnsureCosmetics();
+
+        foreach (WeaponEntry entry in data.weapons)
+        {
+            if (entry != null && !string.IsNullOrEmpty(entry.weaponId))
+            {
+                UnlockMasteryRewards(
+                    entry.weaponId,
+                    GetWeaponMasteryLevel(entry.weaponId)
+                );
+            }
+        }
+
+        OnCollectionChanged?.Invoke();
+        OnPrestigeChanged?.Invoke(data.prestige);
+    }
+
     private void Load()
     {
         string json = PlayerPrefs.GetString(PrefsKey, string.Empty);

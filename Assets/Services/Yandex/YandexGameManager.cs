@@ -117,6 +117,7 @@ public class YandexGameManager : MonoBehaviour
         YG2.onCloseRewardedAdv -= OnErrorRewardedAdv;
 #endif
         YG2.onGetSDKData -= OnSDKData;
+        YG2.onGetSDKData -= OnSavesReloaded;
         YG2.onPauseGame -= HandleYandexPause;
 
         if (stateSubscribed && GameStateManager.Instance != null)
@@ -140,6 +141,26 @@ public class YandexGameManager : MonoBehaviour
     private void Update()
     {
         EnsureSubscribed();
+        GameCloudSave.Tick();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused)
+            GameCloudSave.Flush();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        // В WebGL вкладка может быть скрыта без OnApplicationPause.
+        // Сохраняем прогресс, как только игрок уходит со страницы.
+        if (!hasFocus)
+            GameCloudSave.Flush();
+    }
+
+    private void OnApplicationQuit()
+    {
+        GameCloudSave.Flush();
     }
 
     // =========================================================
@@ -175,10 +196,41 @@ public class YandexGameManager : MonoBehaviour
         YG2.onGetSDKData -= OnSDKData;
 
         ApplySaves();
+
+        // Загружаем полный прогресс (покупки, прокачка, скины, миссии,
+        // рекорды) и перечитываем его менеджерами до события OnReady,
+        // чтобы интерфейс сразу показал актуальные данные.
+        GameCloudSave.CompleteInitialMerge();
+
+        ApplySaves();
         IsReady = true;
 
         OnReady?.Invoke();
         OnAuthorizedChanged?.Invoke(IsAuthorized);
+        OnBestScoreChanged?.Invoke();
+
+        // Плагин повторно присылает onGetSDKData после входа в аккаунт:
+        // в этот момент облачные сохранения перечитываются заново.
+        YG2.onGetSDKData += OnSavesReloaded;
+    }
+
+    /// <summary>
+    /// Облачные сохранения перечитаны (например, игрок авторизовался).
+    /// Сливаем новый облачный снимок с локальным прогрессом.
+    /// </summary>
+    private void OnSavesReloaded()
+    {
+        GameCloudSave.HandleSavesReloaded();
+
+        ApplySaves();
+        OnBestScoreChanged?.Invoke();
+        OnAuthorizedChanged?.Invoke(IsAuthorized);
+    }
+
+    /// <summary>Перечитывает bestScore/runCount из YG2.saves после облачной синхронизации.</summary>
+    public void RefreshFromSaves()
+    {
+        ApplySaves();
         OnBestScoreChanged?.Invoke();
     }
 
@@ -221,6 +273,8 @@ public class YandexGameManager : MonoBehaviour
         {
             YG2.GameplayStop();
         }
+
+        GameCloudSave.OnGameStateChanged(state);
     }
 
     private void HandlePauseChanged(bool paused)
@@ -242,7 +296,10 @@ public class YandexGameManager : MonoBehaviour
     private void HandleYandexPause(bool paused)
     {
         if (paused)
+        {
+            GameCloudSave.Flush();
             return;
+        }
 
         StartCoroutine(RestoreTimeScaleAfterPlatformPause());
     }
@@ -301,6 +358,7 @@ public class YandexGameManager : MonoBehaviour
         }
 
         PersistSaves();
+        GameCloudSave.RequestImmediateUpload();
         SubmitLeaderboardScore(BestScore);
         SubmitPeriodicLeaderboardScores(finalScore);
 

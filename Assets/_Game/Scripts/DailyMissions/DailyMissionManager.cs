@@ -463,6 +463,22 @@ public class DailyMissionManager : MonoBehaviour
     // PERSISTENCE
     // =========================================================
 
+    /// <summary>Перечитывает ежедневные миссии после облачной синхронизации.</summary>
+    public void ReloadFromStorage()
+    {
+        loaded = false;
+
+        save.date = string.Empty;
+        save.missions.Clear();
+        eventKillCounts.Clear();
+
+        LoadState();
+        EnsureToday();
+
+        OnMissionsRefreshed?.Invoke();
+        OnProgressChanged?.Invoke();
+    }
+
     private void LoadState()
     {
         if (loaded)

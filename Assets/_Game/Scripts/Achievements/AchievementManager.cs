@@ -617,6 +617,20 @@ public class AchievementManager : MonoBehaviour
     // PERSISTENCE
     // =========================================================
 
+    /// <summary>Перечитывает достижения после облачной синхронизации.</summary>
+    public void ReloadFromStorage()
+    {
+        loaded = false;
+
+        save.entries.Clear();
+        save.grantedRewards.Clear();
+        runProgress.Clear();
+        eventKillCounts.Clear();
+
+        LoadState();
+        OnProgressChanged?.Invoke();
+    }
+
     private void LoadState()
     {
         if (loaded)

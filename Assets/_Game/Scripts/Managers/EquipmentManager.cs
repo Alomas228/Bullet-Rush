@@ -562,6 +562,14 @@ public static class EquipmentManager
     // PERSISTENCE
     // =========================================================
 
+    /// <summary>Перечитывает покупки и экипировку после облачной синхронизации.</summary>
+    public static void ReloadFromStorage()
+    {
+        loaded = false;
+        data = null;
+        EnsureLoaded();
+    }
+
     private static void EnsureLoaded()
     {
         if (loaded)

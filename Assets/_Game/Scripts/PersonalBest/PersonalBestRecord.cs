@@ -27,6 +27,13 @@ public static class PersonalBestRecord
     private static int CurrentMapIndex =>
         EnvironmentController.SelectedMapIndex;
 
+    /// <summary>Сбрасывает кэш рекордов после облачной синхронизации.</summary>
+    public static void ReloadFromStorage()
+    {
+        cache.Clear();
+        OnChanged?.Invoke();
+    }
+
     private static string KeyFor(int mapIndex)
     {
         return mapIndex >= 0

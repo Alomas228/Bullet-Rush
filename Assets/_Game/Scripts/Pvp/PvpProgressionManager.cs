@@ -108,6 +108,13 @@ public sealed class PvpProgressionManager : MonoBehaviour
         return Lang.GetOr("menu.pvp.league.bronze", "BRONZE");
     }
 
+    /// <summary>Перечитывает рейтинг и статистику PvP после облачной синхронизации.</summary>
+    public void ReloadFromStorage()
+    {
+        Load();
+        OnChanged?.Invoke();
+    }
+
     private void Load()
     {
         string json = PlayerPrefs.GetString(SaveKey, string.Empty);

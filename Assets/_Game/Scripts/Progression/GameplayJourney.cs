@@ -61,6 +61,32 @@ public sealed class GameplayJourney : MonoBehaviour
         AchievementEvents.EnemyKilled += EnemyKilled;
         AchievementEvents.RunEnded += RunEnded;
     }
+    /// <summary>
+    /// Перечитывает профиль пути бойца после облачной синхронизации.
+    /// Во время забега данные не трогаем: текущая попытка ещё пишет
+    /// прогресс и перезаписала бы только что загруженное облако.
+    /// </summary>
+    public void ReloadFromStorage()
+    {
+        if (active)
+            return;
+
+        try
+        {
+            Data = JsonUtility.FromJson<Profile>(PlayerPrefs.GetString(SaveKey, "")) ?? new Profile();
+        }
+        catch (Exception)
+        {
+            Data = new Profile();
+        }
+
+        Data.trials ??= new List<Trial>();
+        Data.maps ??= new List<MapRecord>();
+        Data.discoveries ??= new List<string>();
+        Data.cleanBossIds ??= new List<string>();
+        dirty = false;
+    }
+
     private void OnDestroy()
     {
         Save();

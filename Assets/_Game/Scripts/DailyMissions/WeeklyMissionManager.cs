@@ -285,6 +285,20 @@ public sealed class WeeklyMissionManager : MonoBehaviour
         return date.Date.AddDays(-daysSinceMonday);
     }
 
+    /// <summary>Перечитывает еженедельные миссии после облачной синхронизации.</summary>
+    public void ReloadFromStorage()
+    {
+        save.date = string.Empty;
+        save.missions.Clear();
+        ResetRunState();
+
+        LoadState();
+        EnsureCurrentWeek();
+
+        OnMissionsRefreshed?.Invoke();
+        OnProgressChanged?.Invoke();
+    }
+
     private void LoadState()
     {
         string json = PlayerPrefs.GetString(PrefsKey, string.Empty);

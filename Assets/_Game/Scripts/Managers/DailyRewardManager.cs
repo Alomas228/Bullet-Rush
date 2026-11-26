@@ -118,6 +118,17 @@ public class DailyRewardManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>Перечитывает ежедневную награду после облачной синхронизации.</summary>
+    public void ReloadFromStorage()
+    {
+        NextDay = 1;
+        ClaimedDayToday = 0;
+        mask = 0;
+
+        Load();
+        EvaluateAvailability();
+    }
+
     private void Load()
     {
         NextDay = Mathf.Clamp(

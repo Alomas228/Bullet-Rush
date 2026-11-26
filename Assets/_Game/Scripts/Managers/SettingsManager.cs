@@ -41,6 +41,15 @@ public class SettingsManager : MonoBehaviour
         ApplyAll();
     }
 
+    /// <summary>Перечитывает настройки после облачной синхронизации.</summary>
+    public void ReloadFromStorage()
+    {
+        data = new SettingsData();
+
+        Load();
+        ApplyAll();
+    }
+
     private void Load()
     {
         string json = PlayerPrefs.GetString(PrefsKey, string.Empty);

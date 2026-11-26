@@ -464,6 +464,19 @@ public class XpManager : MonoBehaviour
     // PERSISTENCE
     // =========================================================
 
+    /// <summary>
+    /// Перечитывает постоянный прогресс из PlayerPrefs после загрузки
+    /// облачного сохранения Яндекс Игр.
+    /// </summary>
+    public void ReloadFromStorage()
+    {
+        LoadGlobal();
+
+        OnPlayerXPChanged?.Invoke(GlobalXP);
+        OnPlayerLevelChanged?.Invoke(GlobalLevel);
+        OnCoinsChanged?.Invoke(RunCoins);
+    }
+
     private void LoadGlobal()
     {
         string json =
