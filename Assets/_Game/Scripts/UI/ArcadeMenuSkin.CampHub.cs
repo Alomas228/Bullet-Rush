@@ -14,6 +14,14 @@ public sealed partial class ArcadeMenuSkin
     private RectTransform hubLeft, hubRight, hubCarousel, hubActions, hubDragArea;
     private CanvasGroup hubHomeFade,hubPageFade;
     private TMP_Text hubCampCaption;
+    private RectTransform hubSkillPanel;
+    private RectTransform hubAbilityTabs;
+    private Button hubActiveTab, hubAutoTab;
+    private GameObject hubActiveTabLine, hubAutoTabLine;
+    private Button hubSideAction, hubSideSecondary;
+    private TMP_Text hubSideActionText, hubSideSecondaryText;
+    private bool hubFilterAutomatic;
+    private TMP_Text hubSkillTooltip, hubSkillTooltipTitle;
     private Button hubBack, hubAction, hubSecondary, hubPrevious, hubNext, hubRecWeapon, hubRecAbility;
     private TMP_Text hubLogo, hubPageTitle, hubName, hubDetail, hubRightTitle, hubRightText, hubCounter, hubActionText, hubSecondaryText;
     private readonly Button[] hubStations = new Button[4];
@@ -125,9 +133,9 @@ public sealed partial class ArcadeMenuSkin
         return hubVignette;
     }
 
-    private Button HubButton(RectTransform parent,string name,float x,float y,float w,float h,Color color,Sprite icon,Func<string> label,UnityAction action,float size)
+    private Button HubButton(RectTransform parent,string name,float x,float y,float w,float h,Color color,Sprite icon,Func<string> label,UnityAction action,float size,bool shadow=true)
     {
-        Button button = CampAction(parent,name,x,y,w,h,color,icon,label,action,size,icon != null ? 40 : 0);
+        Button button = CampAction(parent,name,x,y,w,h,color,icon,label,action,size,icon != null ? 40 : 0,shadow);
         if (color == HubShade)
         {
             button.GetComponentInChildren<TMP_Text>().color = CampPaper;
@@ -148,7 +156,6 @@ public sealed partial class ArcadeMenuSkin
         hubBack = HubButton(hubPage,"Back",28,24,160,68,HubShade,null,()=>CampText("‹ Назад","‹ Back","‹ Geri"),HubBack,32);
         hubPageTitle = CampLabel(hubPage,"Station title",208,24,820,84,"",50,CampPaper,ArcadeKitAssets.Display);
         HubTextShadow(hubPageTitle);
-
         hubDragArea = CampRect(hubPage,"Preview drag area",390,135,820,500);
         ArcadeUiFactory.Image(hubDragArea, null, Color.clear).raycastTarget = true;
         var previewInput=hubDragArea.gameObject.AddComponent<CampHubDrag>();
@@ -161,6 +168,20 @@ public sealed partial class ArcadeMenuSkin
         hubLeft = HubPanel(hubPage,"Item information",28,140,345,470);
         hubName = CampLabel(hubLeft,"Name",20,14,305,76,"",43,CampGold,ArcadeKitAssets.Display);
         hubDetail = HubParagraph(hubLeft,"Description",20,96,305,350,29);
+        // Keep the category switch and equipment controls inside the information panel,
+        // rather than covering the fighter preview with another row of buttons.
+        hubAbilityTabs=CampRect(hubLeft,"Ability categories",20,96,305,48);
+        hubActiveTab=HubButton(hubAbilityTabs,"Active abilities",0,0,149,46,HubShade,null,()=>CampText("Активные","Active","Aktif"),()=>FilterHubAbilities(false),24,false);
+        hubAutoTab=HubButton(hubAbilityTabs,"Automatic abilities",156,0,149,46,HubShade,null,()=>CampText("Авто","Auto","Otomatik"),()=>FilterHubAbilities(true),24,false);
+        hubActiveTabLine=CampSolid(hubActiveTab.transform,"Selected",10,43,129,3,CampGold).gameObject;
+        hubAutoTabLine=CampSolid(hubAutoTab.transform,"Selected",10,43,129,3,CampGold).gameObject;
+        hubAbilityTabs.gameObject.SetActive(false);
+        hubSideAction=HubButton(hubLeft,"Item action",20,400,305,54,CampGold,null,null,HubConfirm,27,false);
+        hubSideActionText=hubSideAction.GetComponentInChildren<TMP_Text>();
+        hubSideSecondary=HubButton(hubLeft,"Item secondary",20,400,305,54,HubShade,null,null,HubSecondary,25,false);
+        hubSideSecondaryText=hubSideSecondary.GetComponentInChildren<TMP_Text>();
+        hubSideAction.gameObject.SetActive(false);
+        hubSideSecondary.gameObject.SetActive(false);
         hubRight = HubPanel(hubPage,"Loadout and recommendations",1227,140,345,470);
         hubRightTitle = CampLabel(hubRight,"Heading",20,14,305,65,"",30,CampGold,ArcadeKitAssets.BodyBold);
         hubRightText = HubParagraph(hubRight,"Details",20,83,305,359,28);
@@ -325,7 +346,11 @@ public sealed partial class ArcadeMenuSkin
         {
             if(view==HubView.Armory) foreach(var w in manager.GetAvailableWeapons()) { if(w==null) continue; if(preferredItem!=null?w==preferredItem:EquipmentManager.IsEquipped(w)) hubIndex=hubItems.Count; hubItems.Add(w); }
             if(view==HubView.Character) foreach(var c in manager.GetAvailableClothing()) { if(c==null) continue; if(preferredClothing!=null ? c.MapPerkId==preferredClothing : EquipmentManager.IsEquipped(c)) hubIndex=hubItems.Count; hubItems.Add(c); }
-            if(view==HubView.Common) foreach(var a in manager.GetAvailableAbilities()) { if(a==null || a.IsCharacterOnly) continue; if(a==preferredItem) hubIndex=hubItems.Count; hubItems.Add(a); }
+            if(view==HubView.Common)
+            {
+                hubFilterAutomatic=preferredItem is AbilityData preferred?preferred.IsAutomatic:hubFilterAutomatic;
+                PopulateHubAbilities(preferredItem as AbilityData);
+            }
         }
         if(view==HubView.Maps && environment!=null)
             for(int i=0;i<environment.MapsCount;i++) { var map=environment.GetMap(i); if(map==null) continue; if(preferredItem!=null?map==preferredItem:i==environment.RequestedMapIndex) hubIndex=hubItems.Count; hubItems.Add(map); }
@@ -333,6 +358,38 @@ public sealed partial class ArcadeMenuSkin
         hubPreviewYaw=-18;
         RefreshHubPage();
         FindAnyObjectByType<CameraFollow>()?.MoveToCampView();
+    }
+
+    private void PopulateHubAbilities(AbilityData preferred=null)
+    {
+        hubItems.Clear();
+        hubIndex=hubFirst=0;
+        if(UpgradeManager.Instance==null) return;
+        bool found=false;
+        foreach(var a in UpgradeManager.Instance.GetAvailableAbilities())
+        {
+            if(a==null||a.IsCharacterOnly||a.IsAutomatic!=hubFilterAutomatic) continue;
+            if(a==preferred || (!found&&preferred==null&&EquipmentManager.IsEquipped(a)))
+            { hubIndex=hubItems.Count; found=true; }
+            hubItems.Add(a);
+        }
+        hubFirst=Mathf.Clamp(hubIndex-2,0,Mathf.Max(0,hubItems.Count-hubSlots.Length));
+    }
+
+    private void FilterHubAbilities(bool automatic)
+    {
+        if(hubView!=HubView.Common||hubFilterAutomatic==automatic) return;
+        hubFilterAutomatic=automatic;
+        PopulateHubAbilities();
+        RefreshHubPage();
+    }
+
+    public static bool TryKeyboardHubBack()
+    {
+        var menu=Instance;
+        if(menu==null||menu.hubPage==null||!menu.hubPage.gameObject.activeInHierarchy||menu.hubView==HubView.Home||GameStateManager.Instance?.CurrentState!=GameState.Menu) return false;
+        menu.HubBack();
+        return true;
     }
 
     private void HubBack()
@@ -390,6 +447,22 @@ public sealed partial class ArcadeMenuSkin
     {
         if(hubPage==null) return;
         if(hubView==HubView.Home) { RefreshHubPreview(); return; }
+        bool common=hubView==HubView.Common;
+        bool fighter=hubView==HubView.Character;
+        bool sideActions=common||fighter;
+        hubAbilityTabs.gameObject.SetActive(common);
+        hubActions.gameObject.SetActive(!sideActions);
+        hubSideAction.gameObject.SetActive(sideActions);
+        hubSideSecondary.gameObject.SetActive(false);
+        HubPlace(hubDetail.rectTransform,20,common?156:96,305,common?232:fighter?236:350);
+        HubPlace((RectTransform)hubSideAction.transform,20,fighter?344:400,305,54);
+        if(common)
+        {
+            hubActiveTab.GetComponentInChildren<TMP_Text>().color=hubFilterAutomatic?HubMuted:CampGold;
+            hubAutoTab.GetComponentInChildren<TMP_Text>().color=hubFilterAutomatic?CampGold:HubMuted;
+            hubActiveTabLine.SetActive(!hubFilterAutomatic);
+            hubAutoTabLine.SetActive(hubFilterAutomatic);
+        }
         int count=HubCount();
         for(int i=0;i<hubSlots.Length;i++)
         {
@@ -424,6 +497,7 @@ public sealed partial class ArcadeMenuSkin
         hubRightText.rectTransform.sizeDelta=new Vector2(305,359);
         hubName.text=count>0?HubItemName(hubIndex):CampText("Нет предметов","No items","Esya yok");
         hubDetail.text=hubRightText.text="";
+        if(hubSkillPanel!=null) hubSkillPanel.gameObject.SetActive(false);
         if(HubSelected is WeaponData w)
         {
             hubDetail.text=$"{CampText("Урон","Damage","Hasar")}   {w.Damage:0.#}\n{CampText("Темп стрельбы","Fire rate","Atis hizi")}   {w.FireRate:0.##}\n{CampText("Магазин","Magazine","Sarjor")}   {w.BaseMagazineSize}\n{CampText("Перезарядка","Reload","Doldurma")}   {w.BaseReloadSeconds:0.#} s\n\n{w.LocalizedDescription}";
@@ -433,14 +507,15 @@ public sealed partial class ArcadeMenuSkin
         }
         else if(HubSelected is ClothingData c)
         {
-            hubDetail.text=CharacterBuild.Describe(c)+c.ProtectionDescription;
-            hubRightText.text=HubCommonLoadout()+"\n\n"+CampText("Защита карты действует после покупки персонажа, даже при выборе другого бойца.","Map protection stays unlocked when you switch fighters.","Satin alinan harita korumasi diger savascilarda da gecerlidir.");
+            hubDetail.text=HubFighterStory(c.MapPerkId)+c.ProtectionDescription;
+            hubRightText.text=HubCommonLoadout()+"\n\n"+CampText("Защита карты действует только у выбранного персонажа.","Map protection applies only to the equipped fighter.","Harita korumasi sadece secili savascida gecerlidir.");
             HubPurchaseAction(EquipmentManager.IsOwned(c),EquipmentManager.IsEquipped(c),EquipmentManager.IsUnlocked(c),c.UnlockLevel,c.Price);
             HubSecondaryAction(CampText("Общие умения","Common skills","Ortak yetenekler"));
         }
         else if(HubSelected is AbilityData a)
         {
-            hubDetail.text=AbilityPresentation.Type(a.IsAutomatic)+"\n\n"+a.LocalizedStats;
+            // The category tabs already identify whether the skill is active or automatic.
+            hubDetail.text=a.LocalizedStats;
             hubRightText.text=HubCommonLoadout();
             bool owned=EquipmentManager.IsOwned(a),equipped=EquipmentManager.IsEquipped(a),innate=CharacterBuild.Innate(a.Kind);
             hubActionText.text=innate?CampText("Встроено в бойца","Innate","Dogustan"):!owned?"Lv. "+a.UnlockLevel:equipped?CampText("Снять","Remove","Cikar"):CampText("Выбрать","Equip","Kusan");
@@ -479,9 +554,124 @@ public sealed partial class ArcadeMenuSkin
             hubAction.interactable=unlocked&&!GameModeManager.IsPvp;
             HubSecondaryAction(HubProtectionId(map)!=null?CampText("Проверить защиту","Check protection","Korumayi kontrol et"):CampText("К бойцу","Fighter","Savasci"));
         }
+        if(hubView==HubView.Character||hubView==HubView.Common) RefreshHubSkills(HubSelected as ClothingData ?? CharacterBuild.Selected());
         hubAction.GetComponent<Image>().color=hubAction.interactable ? CampGold : CampButtonColor;
         HubPlace((RectTransform)hubAction.transform,hubSecondary.gameObject.activeSelf?360:180,0,360,72);
+        if(sideActions)
+        {
+            hubSideAction.interactable=hubAction.interactable;
+            hubSideActionText.text=hubActionText.text;
+            hubSideAction.GetComponent<Image>().color=hubAction.interactable?CampGold:CampButtonColor;
+            // In Common skills, Back already returns to the fighter; no duplicate button.
+            hubSideSecondary.gameObject.SetActive(fighter&&hubSecondary.gameObject.activeSelf);
+            hubSideSecondaryText.text=hubSecondaryText.text;
+        }
         RefreshHubPreview();
+    }
+
+    private static string HubFighterStory(string id) => id switch
+    {
+        "ninja" => CampText("Тень арены. Никто не знает, откуда он пришёл, но все знают: если заметил его, уже поздно.","A shadow of the arena. Nobody knows where he came from, and nobody sees him coming.","Arenanin golgesi. Nereden geldigini kimse bilmiyor."),
+        "cowboy" => CampText("Скиталец с Дикого Запада. Он сменил бескрайние прерии на арену, но привычка к приключениям осталась.","A wandering gunslinger from the Wild West. The arena is his new frontier.","Vahsi Batidan gelen gezgin. Arena onun yeni siniri."),
+        "king" => CampText("Его величество лично вышел на арену. У короля есть только одно правило: корона должна остаться при нём.","His Majesty has entered the arena himself. The crown must stay with him.","Majesteleri arenaya bizzat girdi. Tac onunla kalmali."),
+        "dinosaur" => CampText("Последний представитель древних гигантов. Любит шум, приключения и совершенно не боится новых испытаний.","The last of the ancient giants. Loves noise, adventure and a good challenge.","Eski devlerin sonuncusu. Gurultuyu ve macerayi sever."),
+        "bee" => CampText("Маленькая, но упрямая. Покинула улей в поисках приключений и теперь считает арену своим цветочным полем.","Small but stubborn. She left the hive and now calls the arena her flower field.","Kucuk ama inatci. Kovandan ayrildi ve arenayi kendi bahcesi sayiyor."),
+        "santa" => CampText("Даже Дед Мороз иногда берёт отпуск. В этот раз вместо подарков он привёз на арену зимнее настроение.","Even Santa needs a holiday. This time he brought winter cheer to the arena.","Noel Baba bile tatil yapar. Bu kez arenaya kis nesesi getirdi."),
+        "astronaut" => CampText("Исследователь далёких миров. Каждая новая арена для него — ещё одна неизвестная планета.","An explorer of distant worlds. Every new arena is another uncharted planet.","Uzak dunyalarin kasifi. Her arena yeni bir gezegen."),
+        "pumpkin" => CampText("Загадочный гость из осеннего леса. Улыбается даже тогда, когда вокруг совсем не до смеха.","A mysterious guest from the autumn woods. Smiles even when nobody else does.","Sonbahar ormanindan gizemli bir misafir. Her durumda gulumser."),
+        "police" => CampText("Опытный патрульный, привыкший к сложным сменам. На арене он наконец нашёл по-настоящему необычную работу.","A veteran patrol officer used to difficult shifts. The arena is his strangest assignment yet.","Zorlu vardiyalara aliskin deneyimli bir polis. Arena en ilginc gorevi."),
+        "shark" => CampText("Гроза океана, решившая попробовать себя на суше. Даже без воды чувствует себя здесь как дома.","The terror of the ocean decided to try life on land. Somehow, the arena feels like home.","Okyanusun efendisi karada sansini deniyor. Arena artik evi."),
+        "zombie" => CampText("У него была вполне обычная жизнь. Теперь он просто ищет приключения и старается не развалиться по дороге.","He once had an ordinary life. Now he seeks adventure and tries not to fall apart.","Eskiden siradan bir hayati vardi. Simdi macera pesinde."),
+        "winter" => CampText("Покоритель заснеженных вершин. Мороз и метель для него — всего лишь привычная погода.","A conqueror of snowy peaks. Frost and blizzards are just another normal day.","Karli zirvelerin fatihi. Ayaz ve tipi onun icin siradan."),
+        "camo" => CampText("Ветеран множества экспедиций. Знает, как сохранять спокойствие даже в самых неожиданных обстоятельствах.","A veteran of countless expeditions. Always keeps a cool head when things get strange.","Sayisiz seferin gazisi. Her durumda sakin kalir."),
+        "gamer" => CampText("Провёл тысячи часов за играми и решил проверить свои навыки на настоящей арене. Говорит, что это просто следующий уровень.","After thousands of hours gaming, he calls the arena just another level.","Binlerce saat oyun oynadi. Arena onun icin yeni bir seviye."),
+        "hawaiian" => CampText("Поехал отдыхать, а оказался на арене. Не спешит возвращаться: здесь тоже бывает весело.","He went on vacation and ended up in the arena. No rush to go home.","Tatile cikti ama arenaya geldi. Eve donmek icin acelesi yok."),
+        "hipster" => CampText("Любитель необычных вещей и неожиданных решений. Утверждает, что нашёл эту арену раньше всех остальных.","A fan of unusual things and unexpected ideas. Claims he found the arena before everyone else.","Alisilmadik seyleri sever. Arenayi herkesten once buldugunu soyler."),
+        "neon" => CampText("Посланник ночного города. Его невозможно не заметить, и именно этого он добивается.","A visitor from the neon city. Impossible to miss, exactly as intended.","Neon sehrinden gelen bir misafir. Fark edilmemesi imkansiz."),
+        "suit" => CampText("Всегда при галстуке, даже посреди хаоса. Относится к каждой новой арене как к важной встрече.","Always dressed for business, even in complete chaos. Every arena is an important appointment.","Kaosun ortasinda bile sik giyinir. Her arena onemli bir randevu."),
+        _ => CampText("Новичок, готовый стать легендой. Не знает, что ждёт его на следующей арене, но отступать не собирается.","A rookie ready to become a legend. Nobody knows what awaits on the next arena.","Efsane olmaya hazir bir acemi. Yeni maceralara acik.")
+    };
+
+    private void RefreshHubSkills(ClothingData character)
+    {
+        hubRightText.text="";
+        hubRightTitle.text=character!=null&&!EquipmentManager.IsEquipped(character)?CampText("Навыки персонажа","FIGHTER SKILLS","SAVASCI YETENEKLERI"):CampText("Выбранные навыки","EQUIPPED SKILLS","KUSANILAN YETENEKLER");
+        if(hubSkillPanel==null) hubSkillPanel=CampRect(hubRight,"Equipped ability slots",20,91,305,365);
+        foreach(Transform child in hubSkillPanel) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+        hubSkillPanel.gameObject.SetActive(true);
+        var profile=CharacterBuild.For(character?.MapPerkId);
+        string id=character?.MapPerkId;
+        bool swapped=CharacterBuild.Swapped(id);
+        AbilityKind?[] active=new AbilityKind?[2];
+        active[swapped?1:0]=profile.Active;
+        var auto=new List<AbilityKind>{profile.Auto};
+        if(UpgradeManager.Instance!=null)
+            foreach(var ability in UpgradeManager.Instance.GetAvailableAbilities())
+            {
+                if(ability==null||!EquipmentManager.IsEquipped(ability)||ability.Kind==profile.Active||ability.Kind==profile.Auto||ability.IsCharacterOnly) continue;
+                if(ability.IsAutomatic) { if(auto.Count<3) auto.Add(ability.Kind); }
+                else active[swapped?0:1]=ability.Kind;
+            }
+        var info=CampRect(hubSkillPanel,"Ability information",0,238,305,122);
+        ArcadeUiFactory.Image(info,CampCut(),new Color(.08f,.12f,.09f,.96f),true);
+        hubSkillTooltipTitle=CampLabel(info,"Title",12,5,281,30,"",24,CampGold,ArcadeKitAssets.BodyBold);
+        CampSolid(info,"Accent",12,37,281,2,new Color(.8f,.7f,.45f,.55f));
+        hubSkillTooltip=HubParagraph(info,"Description",12,45,281,70,22);
+        string hint=CampText("Нажми на иконку для описания","Tap an icon for details","Bilgi icin simgeye dokun");
+        SetHubSkillTooltip(CampText("Описание","DETAILS","BILGI"),hint);
+        var updateSlot=new Action<AbilityKind?>[2];
+        Action swap=()=>
+        {
+            CharacterBuild.SwapSlots(id);
+            (active[0],active[1])=(active[1],active[0]);
+            updateSlot[0](active[0]);
+            updateSlot[1](active[1]);
+            SetHubSkillTooltip(CampText("Описание","DETAILS","BILGI"),hint);
+        };
+        for(int i=0;i<2;i++) updateSlot[i]=AddHubSkill(i*104,0,i==0?"Q":"E",active[i],swap);
+        var swapButton=HubButton(hubSkillPanel,"Swap Q E",208,0,97,90,HubShade,null,null,()=>swap(),24,false);
+        swapButton.GetComponentInChildren<TMP_Text>().gameObject.SetActive(false);
+        CampLabel(swapButton.transform,"Keys",0,8,97,37,"Q / E",28,CampGold,ArcadeKitAssets.BodyBold,TextAlignmentOptions.Center);
+        CampLabel(swapButton.transform,"Swap",0,50,97,30,CampText("Смена","Swap","Degistir"),19,CampPaper,ArcadeKitAssets.BodyBold,TextAlignmentOptions.Center);
+        for(int i=0;i<3;i++) AddHubSkill(i*104,102,"AUTO",i<auto.Count?(AbilityKind?)auto[i]:null,null);
+        string talent=character!=null?CharacterBuild.Describe(character):profile.Talent;
+        int lastLine=talent.LastIndexOf('\n');
+        if(lastLine>=0) talent=talent.Substring(lastLine+1);
+        string talentTitle=CampText("Талант","Talent","Yetenek");
+        var talentButton=HubButton(hubSkillPanel,"Talent",0,195,305,37,HubShade,null,null,()=>SetHubSkillTooltip(talentTitle,talent),23,false);
+        talentButton.GetComponentInChildren<TMP_Text>().gameObject.SetActive(false);
+        CampIcon(talentButton.transform,"Talent icon",MenuSheetArt.Upgrade(UpgradeType.Special),15,5,26,26,CampGold);
+        CampLabel(talentButton.transform,"Talent name",48,1,240,35,talentTitle,23,CampGold,ArcadeKitAssets.BodyBold);
+        talentButton.gameObject.AddComponent<HubAbilityHover>().Show=()=>SetHubSkillTooltip(talentTitle,talent);
+    }
+
+    private Action<AbilityKind?> AddHubSkill(float x,float y,string key,AbilityKind? kind,Action swap)
+    {
+        AbilityKind? current=kind;
+        Action show=()=>SetHubSkillTooltip(current.HasValue?AbilityPresentation.Name(current.Value):CampText("Пустой слот","Empty slot","Bos yuva"),current.HasValue?AbilityPresentation.Description(current.Value):CampText("Здесь пока нет способности.","No ability equipped.","Yetenek kusanilmamis."));
+        var button=HubButton(hubSkillPanel,"Slot "+key,x,y,97,90,HubShade,null,null,()=>show(),22,false);
+        button.GetComponentInChildren<TMP_Text>().gameObject.SetActive(false);
+        var icon=CampIcon(button.transform,"Ability",null,23,4,51,51,Color.white);
+        var empty=CampLabel(button.transform,"Empty",0,5,97,51,"-",30,HubMuted,ArcadeKitAssets.BodyBold,TextAlignmentOptions.Center);
+        var binding=CampLabel(button.transform,"Binding",0,57,97,28,key=="AUTO"?CampText("АВТО","AUTO","OTO"):key,22,CampGold,ArcadeKitAssets.BodyBold,TextAlignmentOptions.Center);
+        Action<AbilityKind?> update=value=>
+        {
+            current=value;
+            icon.sprite=value.HasValue?AbilityPresentation.Icon(value.Value):null;
+            icon.enabled=value.HasValue;
+            empty.gameObject.SetActive(!value.HasValue);
+            binding.color=value.HasValue?CampGold:HubMuted;
+        };
+        update(kind);
+        button.gameObject.AddComponent<HubAbilityHover>().Show=show;
+        if(swap!=null) { var drag=button.gameObject.AddComponent<HubAbilitySwapDrag>(); drag.Swap=swap; }
+        return update;
+    }
+
+    private void SetHubSkillTooltip(string title,string description)
+    {
+        hubSkillTooltipTitle.text=title;
+        hubSkillTooltip.text=description;
     }
 
     private void HubPurchaseAction(bool owned,bool equipped,bool unlocked,int level,int price)
@@ -589,7 +779,7 @@ public sealed partial class ArcadeMenuSkin
             if(UpgradeManager.Instance!=null) foreach(var c in UpgradeManager.Instance.GetAvailableClothing()) if(c!=null&&c.MapPerkId==id) { gear=c; break; }
             bool owned=MapSurvivalZones.HasOutfit(id);
             protection=(owned?"<color=#B7D998>✓ ":"<color=#FFD19A>! ")+(gear?.LocalizedName??id)+"</color>\n"+
-                (owned?CampText("Защита уже получена","Protection unlocked","Koruma acik"):CampText("Рекомендуется приобрести","Recommended to unlock","Acmaniz onerilir"))+
+                (owned?CampText("Защита активна","Protection active","Koruma acik"):CampText("Рекомендуется выбрать персонажа","Recommended fighter","Onerilen savasci"))+
                 (gear!=null?gear.ProtectionDescription:"");
         }
         var weapon=HubRecommendedWeapon(map);
@@ -607,4 +797,21 @@ public sealed class CampHubDrag : MonoBehaviour, IDragHandler, IPointerClickHand
     public Action<Vector2> OnClick;
     public void OnDrag(PointerEventData eventData) => OnTurn?.Invoke(eventData.delta.x);
     public void OnPointerClick(PointerEventData eventData) { if(!eventData.dragging) OnClick?.Invoke(eventData.position); }
+}
+
+public sealed class HubAbilityHover : MonoBehaviour, IPointerEnterHandler
+{
+    public Action Show;
+    public void OnPointerEnter(PointerEventData eventData) => Show?.Invoke();
+}
+
+public sealed class HubAbilitySwapDrag : MonoBehaviour, IDragHandler, IDropHandler
+{
+    public Action Swap;
+    public void OnDrag(PointerEventData eventData) { }
+    public void OnDrop(PointerEventData eventData)
+    {
+        if(eventData.pointerDrag!=null && eventData.pointerDrag!=gameObject && eventData.pointerDrag.GetComponent<HubAbilitySwapDrag>()!=null)
+            Swap?.Invoke();
+    }
 }

@@ -1,14 +1,13 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
-// Temporary field cache. The choice is deliberately keyboard-based to match
-// the project's existing input path and does not require a Canvas prefab.
+// Temporary field cache. Approaching opens a gameplay modal on both PC and mobile.
 public class RewardChoicePoint : MonoBehaviour
 {
     private Transform player;
     private WaveUI waveUI;
     private float lifetime;
     private bool chosen;
+    private bool openedThisApproach;
     private System.Action completed;
     private int lastDisplayedSecond = -1;
 
@@ -22,13 +21,11 @@ public class RewardChoicePoint : MonoBehaviour
         waveUI = ui;
         lifetime = Mathf.Max(duration, 1f);
         completed = onCompleted;
-        transform.position = new Vector3(transform.position.x, 0.6f, transform.position.z);
-        transform.localScale = new Vector3(0.8f, 1.2f, 0.8f);
     }
 
     private void Update()
     {
-        if (chosen)
+        if (chosen || Time.timeScale <= 0f || GameStateManager.Instance?.CurrentState != GameState.Playing)
             return;
 
         lifetime -= Time.deltaTime;
@@ -41,58 +38,37 @@ public class RewardChoicePoint : MonoBehaviour
         }
 
         bool nearby = player != null &&
-            Vector3.SqrMagnitude(player.position - transform.position) <= 4f;
-        if (MobileControls.IsTouchDevice) MobileControls.SetRewardChoice(this, nearby);
+            WaveObjectiveVisual.HorizontalDistanceSquared(player.position, transform.position) <= 4f;
         int seconds = Mathf.CeilToInt(lifetime);
         if (seconds != lastDisplayedSecond)
             ShowPrompt(seconds);
 
         if (!nearby)
-            return;
-
-        if (GameStateManager.Instance != null &&
-            GameStateManager.Instance.CurrentState != GameState.Playing)
-            return;
-
-        if (Keyboard.current == null)
-            return;
-
-        if (Keyboard.current.digit1Key.wasPressedThisFrame ||
-            Keyboard.current.numpad1Key.wasPressedThisFrame)
         {
-            Choose(0);
+            openedThisApproach = false;
+            return;
         }
-        else if (Keyboard.current.digit2Key.wasPressedThisFrame ||
-                 Keyboard.current.numpad2Key.wasPressedThisFrame)
-        {
-            Choose(1);
-        }
+
+        if (!openedThisApproach && GameplayJourney.Instance?.UI != null)
+            openedThisApproach = GameplayJourney.Instance.UI.TryShowRewardCache(this, Choose);
     }
 
     private void ShowPrompt(int seconds)
     {
         if (waveUI != null)
         {
-            waveUI.ShowEvent(MobileControls.IsTouchDevice
-                ? GameplayJourney.T("ВЫБЕРИ НАГРАДУ · ", "CHOOSE A REWARD · ", "ODUL SEC · ") + seconds
-                : Lang.Get("wave.reward_point", seconds));
+            waveUI.ShowEvent(Lang.Get("wave.reward_point", seconds));
             lastDisplayedSecond = seconds;
         }
     }
 
-    public void TryChooseMobile(int option)
-    {
-        if (chosen || !MobileControls.CanControl || player==null || lifetime<=0f || option<0 || option>1 ||
-            Vector3.SqrMagnitude(player.position-transform.position)>4f) return;
-        Choose(option);
-    }
-
-    private void OnDisable() => MobileControls.SetRewardChoice(this,false);
+    private void OnDisable() => GameplayJourney.Instance?.UI?.CloseRewardCache(this);
 
     private void Choose(int option)
     {
+        if (chosen || lifetime <= 0f || player == null || option < 0 || option > 1 ||
+            GameStateManager.Instance?.CurrentState != GameState.Playing) return;
         chosen = true;
-        MobileControls.SetRewardChoice(this,false);
 
         PlayerStats stats = player != null
             ? player.GetComponent<PlayerStats>()
@@ -117,6 +93,6 @@ public class RewardChoicePoint : MonoBehaviour
         }
 
         completed?.Invoke();
-        Destroy(gameObject, 1.2f);
+        Destroy(gameObject);
     }
 }

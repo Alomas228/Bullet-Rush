@@ -15,6 +15,7 @@ public static class CombatRegressionCheck
             CheckBurn();
             CheckMapApproaches();
             CheckMapCombatRules();
+            CheckEnemySnapshots();
             Debug.Log("COMBAT_REGRESSION_OK");
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
@@ -134,9 +135,7 @@ public static class CombatRegressionCheck
         finally
         {
             UnityEngine.Object.DestroyImmediate(host);
-            // An inactive test enemy never registers in Awake; its OnDestroy
-            // still adjusts the shared counter. Keep an open scene unchanged.
-            typeof(Enemy).GetProperty(nameof(Enemy.AliveCount)).SetValue(null, aliveCount);
+            Require(Enemy.AliveCount == aliveCount, "Destroying an unregistered enemy must not change the active enemy count");
         }
     }
 
@@ -145,6 +144,41 @@ public static class CombatRegressionCheck
         WeaponData data = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/Data/Weapons/" + path + ".asset");
         Require(data != null, "Missing weapon " + path);
         return data;
+    }
+
+    private static void CheckEnemySnapshots()
+    {
+        int before = Enemy.AliveCount;
+        var firstObject = new GameObject("Registry regression A");
+        var secondObject = new GameObject("Registry regression B");
+        firstObject.SetActive(false);
+        secondObject.SetActive(false);
+        var first = firstObject.AddComponent<Enemy>();
+        var second = secondObject.AddComponent<Enemy>();
+        var register = typeof(Enemy).GetMethod("RegisterAlive", BindingFlags.Instance | BindingFlags.NonPublic);
+        var unregister = typeof(Enemy).GetMethod("UnregisterAlive", BindingFlags.Instance | BindingFlags.NonPublic);
+        try
+        {
+            register.Invoke(first, null);
+            register.Invoke(second, null);
+            register.Invoke(second, null);
+            Require(Enemy.AliveCount == before + 2, "Registry must reject duplicate registrations");
+            using var outer = Enemy.RentAliveSnapshot(out var outerEnemies);
+            unregister.Invoke(first, null);
+            using var inner = Enemy.RentAliveSnapshot(out var innerEnemies);
+            Require(outerEnemies.Contains(first) && outerEnemies.Contains(second), "An active snapshot must survive removals");
+            Require(!innerEnemies.Contains(first) && innerEnemies.Contains(second), "Nested snapshot must see current membership");
+            Require(!ReferenceEquals(outerEnemies, innerEnemies), "Nested effects cannot share a mutable snapshot");
+            unregister.Invoke(second, null);
+            Require(Enemy.AliveCount == before, "Registry count must update immediately on removal");
+        }
+        finally
+        {
+            unregister.Invoke(first, null);
+            unregister.Invoke(second, null);
+            UnityEngine.Object.DestroyImmediate(firstObject);
+            UnityEngine.Object.DestroyImmediate(secondObject);
+        }
     }
 
     private static FieldInfo Field(string name) => typeof(Enemy).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)

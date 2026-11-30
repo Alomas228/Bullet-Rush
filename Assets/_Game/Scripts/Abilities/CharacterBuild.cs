@@ -40,6 +40,12 @@ public static class CharacterBuild
         return null;
     }
     public static Profile Current => For(Selected()?.MapPerkId);
+    public static bool Swapped(string id) => PlayerPrefs.GetInt("character_slots_"+(id??"default"),0)!=0;
+    public static void SwapSlots(string id)
+    {
+        PlayerPrefs.SetInt("character_slots_"+(id??"default"),Swapped(id)?0:1);
+        PlayerPrefs.Save();
+    }
     public static bool Innate(AbilityKind kind) { var p=Current; return p.Active==kind||p.Auto==kind; }
     public static void Equip(AbilityManager manager,GameObject player)
     {

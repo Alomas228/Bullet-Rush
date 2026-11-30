@@ -459,7 +459,7 @@ public sealed partial class ArcadeMenuSkin
             ArcadeUiTheme.TextPrimary,
             TextAlignmentOptions.TopLeft
         );
-        leaderboardText.enableWordWrapping = false;
+        leaderboardText.textWrappingMode = TextWrappingModes.NoWrap;
         leaderboardText.overflowMode = TextOverflowModes.Overflow;
         leaderboardUi = gameObject.AddComponent<LeaderboardUI>();
         leaderboardUi.Configure(LeaderboardName(0), leaderboardText, true);

@@ -35,8 +35,8 @@ public class StructureOcclusionFader : MonoBehaviour
     // Призрачный материал на каждый исходный материал, общий на всю
     // карту. Раньше на каждый рендерер каждого блока создавалась своя
     // копия — до двух материалов на меш в середине боя.
-    private static readonly Dictionary<int, GhostEntry> ghostCache =
-        new Dictionary<int, GhostEntry>(32);
+    private static readonly Dictionary<EntityId, GhostEntry> ghostCache =
+        new Dictionary<EntityId, GhostEntry>(32);
 
     private sealed class GhostEntry
     {
@@ -261,7 +261,7 @@ public class StructureOcclusionFader : MonoBehaviour
 
     private static GhostEntry GetGhostEntry(Material opaque)
     {
-        int key = opaque.GetInstanceID();
+        EntityId key = opaque.GetEntityId();
 
         if (ghostCache.TryGetValue(key, out GhostEntry cached) &&
             cached != null &&

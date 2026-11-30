@@ -62,7 +62,7 @@ public static class ColliderKindQuery
             return;
 
         childColliderBuffer.Clear();
-        enemyRoot.GetComponentsInChildren(false, childColliderBuffer);
+        enemyRoot.GetComponentsInChildren(true, childColliderBuffer);
 
         for (int i = 0; i < childColliderBuffer.Count; i++)
         {

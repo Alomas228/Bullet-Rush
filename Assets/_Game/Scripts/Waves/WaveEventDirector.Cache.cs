@@ -13,8 +13,7 @@ public partial class WaveEventDirector
         { IsEventActive = false; yield break; }
         cacheSegment = (wave - 1) / 10;
         eventFiredThisWave = true; lastEventTime = Time.time;
-        activeObjective = new GameObject("ProtectedCache");
-        activeObjective.transform.position = new Vector3(position.x, .4f, position.z);
+        activeObjective = WaveObjectiveVisual.Cache(position, true);
         activeObjective.AddComponent<ProtectedCache>().Initialize(enemySpawner, () =>
         { activeObjective = null; IsEventActive = eliteHuntActive; });
     }

@@ -186,7 +186,7 @@ public sealed partial class ArcadeMenuSkin : MonoBehaviour
 
     private static void Attach()
     {
-        MainMenuUI found = FindFirstObjectByType<MainMenuUI>(FindObjectsInactive.Include);
+        MainMenuUI found = FindAnyObjectByType<MainMenuUI>(FindObjectsInactive.Include);
 
         if (found == null || found.GetComponent<ArcadeMenuSkin>() != null)
             return;
@@ -211,7 +211,7 @@ public sealed partial class ArcadeMenuSkin : MonoBehaviour
         menu = GetComponent<MainMenuUI>();
 
         if (menu == null)
-            menu = FindFirstObjectByType<MainMenuUI>(FindObjectsInactive.Include);
+            menu = FindAnyObjectByType<MainMenuUI>(FindObjectsInactive.Include);
 
         if (menu == null)
         {
@@ -407,7 +407,7 @@ public sealed partial class ArcadeMenuSkin : MonoBehaviour
         if (gameStateManager != null)
             gameStateManager.OnGameStateChanged += HandleGameStateChanged;
 
-        environment = FindFirstObjectByType<EnvironmentController>(FindObjectsInactive.Include);
+        environment = FindAnyObjectByType<EnvironmentController>(FindObjectsInactive.Include);
 
         if (environment != null)
         {

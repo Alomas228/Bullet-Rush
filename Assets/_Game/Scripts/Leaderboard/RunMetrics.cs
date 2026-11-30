@@ -6,6 +6,7 @@ using UnityEngine;
 /// </summary>
 public class RunMetrics : MonoBehaviour
 {
+    public static RunMetrics Instance { get; private set; }
     [Header("References")]
     [SerializeField] private ComboSystem comboSystem;
     [SerializeField] private ScoreManager scoreManager;
@@ -49,7 +50,6 @@ public class RunMetrics : MonoBehaviour
     private float totalDistanceTraveled;
     private Vector3 lastPosition;
     private int totalDashDistance;
-    private int movementBurstCount;
 
     // =========================================================
     // PROPERTIES
@@ -95,6 +95,7 @@ public class RunMetrics : MonoBehaviour
 
     private void OnEnable()
     {
+        Instance = this;
         if (scoreManager != null)
             scoreManager.OnScoreAdded += OnScoreAdded;
 
@@ -107,6 +108,7 @@ public class RunMetrics : MonoBehaviour
 
     private void OnDisable()
     {
+        if (Instance == this) Instance = null;
         if (scoreManager != null)
             scoreManager.OnScoreAdded -= OnScoreAdded;
 
@@ -373,6 +375,5 @@ public class RunMetrics : MonoBehaviour
         totalDistanceTraveled = 0f;
         lastPosition = Vector3.zero;
         totalDashDistance = 0;
-        movementBurstCount = 0;
     }
 }

@@ -315,7 +315,7 @@ public sealed partial class ArcadeMenuSkin
     private void ApplyHubLighting()
     {
         if(hubSun!=null) return;
-        foreach(var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+        foreach(var light in FindObjectsByType<Light>())
             if(light.type==LightType.Directional && light.enabled && (hubSun==null||light.intensity>hubSun.intensity)) hubSun=light;
         if(hubSun==null) return;
         hubSunRotation=hubSun.transform.rotation;hubSunShadow=hubSun.shadowStrength;

@@ -740,7 +740,7 @@ public class EnvironmentController : MonoBehaviour
     {
         if (environmentSun == null)
         {
-            foreach (Light light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach (Light light in FindObjectsByType<Light>())
                 if (light.type == LightType.Directional && light.enabled &&
                     (environmentSun == null || light.intensity > environmentSun.intensity))
                     environmentSun = light;

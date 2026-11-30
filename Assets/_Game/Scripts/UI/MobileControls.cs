@@ -67,11 +67,9 @@ public sealed class MobileControls : MonoBehaviour
     private Canvas canvas;
     private RectTransform area, canvasRect;
     private MobileStick move,aim;
-    private ActionButton dash,bomb,shield,pause,damageChoice,recoveryChoice;
+    private ActionButton dash,bomb,shield,pause;
     private PlayerController player;
     private AbilityManager abilities;
-    private RectTransform choices;
-    private RewardChoicePoint choice;
     private bool visible;
     private bool controlsReady, buildFailed;
     private Rect lastSafe;
@@ -137,8 +135,7 @@ public sealed class MobileControls : MonoBehaviour
     }
 
     private bool HasUiReferences => canvas!=null && canvasRect!=null && area!=null && move!=null && aim!=null &&
-        choices!=null && ButtonCreated(dash,true) && ButtonCreated(bomb,true) && ButtonCreated(shield,true) &&
-        ButtonCreated(pause,false) && ButtonCreated(damageChoice,false) && ButtonCreated(recoveryChoice,false);
+        ButtonCreated(dash,true) && ButtonCreated(bomb,true) && ButtonCreated(shield,true) && ButtonCreated(pause,false);
 
     private static bool ButtonCreated(ActionButton button,bool hasCooldown) => button!=null &&
         button.Rect!=null && button.Button!=null && (!hasCooldown || (button.Ring!=null && button.Time!=null));
@@ -181,10 +178,6 @@ public sealed class MobileControls : MonoBehaviour
         pause=MakeButton(pauseRect,()=>PauseManager.Instance?.TogglePause());
         ArcadeUiFactory.Label(pauseRect,"Symbol","II",ArcadeKitAssets.BodyBold,35,MenuSheet.Paper,TextAlignmentOptions.Center,
             Vector2.one*.5f,Vector2.one*.5f,Vector2.zero,new Vector2(60,60));
-        choices=ArcadeUiFactory.At(area,"Reward choices",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,35),new Vector2(300,128));
-        damageChoice=ChoiceButton("Damage reward",UpgradeType.Damage,0,new Vector2(-74,59));
-        recoveryChoice=ChoiceButton("Recovery reward",UpgradeType.HealthRegen,1,new Vector2(74,59));
-        choices.gameObject.SetActive(false);
         Canvas.ForceUpdateCanvases();
         Reflow();area.gameObject.SetActive(false);
     }
@@ -232,21 +225,6 @@ public sealed class MobileControls : MonoBehaviour
         button.transition=Selectable.Transition.ColorTint;
         return new ActionButton{Rect=r,Button=button,Activate=action};
     }
-    private ActionButton ChoiceButton(string name,UpgradeType icon,int index,Vector2 pos)
-    {
-        var r=ArcadeUiFactory.At(choices,name,Vector2.one*.5f,Vector2.one*.5f,pos,new Vector2(93,93));
-        var button=MakeButton(r,()=> { if(choice!=null) choice.TryChooseMobile(index); });
-        ArcadeUiFactory.Image(ArcadeUiFactory.At(r,"Effect",Vector2.one*.5f,Vector2.one*.5f,Vector2.zero,new Vector2(51,51)),MenuSheetArt.Upgrade(icon),Color.white).preserveAspect=true;
-        return button;
-    }
-
-    public static void SetRewardChoice(RewardChoicePoint point,bool nearby)
-    {
-        if(Instance==null) return;
-        if(nearby) Instance.choice=point;
-        else if(Instance.choice==point) Instance.choice=null;
-    }
-
     private void Reflow()
     {
         if(Screen.width<1||Screen.height<1||!HasUiReferences) return;
@@ -265,9 +243,6 @@ public sealed class MobileControls : MonoBehaviour
         Place(bomb.Rect,new Vector2(-338,354),scale);
         Place(shield.Rect,new Vector2(-145,370),scale);
         Place(pause.Rect,new Vector2(64,-62),scale);
-        // In portrait, put contextual choices above the right-thumb cluster.
-        choices.anchoredPosition=new Vector2(0f,(width<height*1.1f?450f:35f)*scale);
-        choices.localScale=Vector3.one*scale;
         move.ResetStick();
         aim.ResetStick();
     }
@@ -317,8 +292,6 @@ public sealed class MobileControls : MonoBehaviour
         if(s.Exists) shield.SetAbility(s.Kind); if(b.Exists) bomb.SetAbility(b.Kind);
         shield.Show(s.Exists,s.Remaining,s.Duration,s.Ready);
         bomb.Show(b.Exists,b.Remaining,b.Duration,b.Ready);
-        bool showChoice=choice!=null && choice.isActiveAndEnabled;
-        if(choices.gameObject.activeSelf!=showChoice) choices.gameObject.SetActive(showChoice);
         ReadContacts(previouslyVisible);
     }
 
@@ -383,7 +356,7 @@ public sealed class MobileControls : MonoBehaviour
         if(aim.PointerId==id){if(held) aim.UpdateContact(screenPoint);return;}
         if(!acceptNew || previousContacts.Contains(id)) return;
         if(QueueButton(dash,startPoint) || QueueButton(bomb,startPoint) || QueueButton(shield,startPoint) ||
-           QueueButton(pause,startPoint) || QueueButton(damageChoice,startPoint) || QueueButton(recoveryChoice,startPoint)) return;
+           QueueButton(pause,startPoint)) return;
         if(!held || !lastSafe.Contains(startPoint) || IsOverOtherUi(startPoint)) return;
         // A contact belongs to the half where it began until release, even if
         // it later crosses the middle of the screen. Each half owns one finger.
@@ -448,8 +421,8 @@ public sealed class MobileControls : MonoBehaviour
             Destroy(canvas.gameObject);
         }
         canvas=null; canvasRect=null; area=null;
-        move=null; aim=null; choices=null;
-        dash=bomb=shield=pause=damageChoice=recoveryChoice=null;
+        move=null; aim=null;
+        dash=bomb=shield=pause=null;
         previousContacts.Clear(); currentContacts.Clear(); contacts.Clear(); pendingActions.Clear();
         RestoreDesktopPause();
     }

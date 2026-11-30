@@ -674,7 +674,7 @@ public class TutorialManager : MonoBehaviour
             if (player != null)
             {
                 EnemyProjectile[] projectiles =
-                    FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None);
+                    FindObjectsByType<EnemyProjectile>();
                 bool foundNewProjectile = false;
 
                 for (int i = 0; i < projectiles.Length; i++)

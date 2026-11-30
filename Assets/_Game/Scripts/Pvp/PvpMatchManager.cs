@@ -197,7 +197,7 @@ public sealed class PvpMatchManager : MonoBehaviour
         }
 
         PvpCombatant[] combatants = FindObjectsByType<PvpCombatant>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None
+            FindObjectsInactive.Include
         );
         for (int i = 0; i < combatants.Length; i++)
         {
@@ -216,7 +216,7 @@ public sealed class PvpMatchManager : MonoBehaviour
         }
 
         PvpProjectile[] projectiles = FindObjectsByType<PvpProjectile>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None
+            FindObjectsInactive.Include
         );
         for (int i = 0; i < projectiles.Length; i++)
         {
@@ -273,13 +273,13 @@ public sealed class PvpMatchManager : MonoBehaviour
     private void SetStandardHudHidden(bool hidden)
     {
         GameplayUI[] gameplayUis = FindObjectsByType<GameplayUI>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None
+            FindObjectsInactive.Include
         );
         for (int i = 0; i < gameplayUis.Length; i++)
             gameplayUis[i].SetPvpHidden(hidden);
 
         GameplayHUD[] leaderboardHuds = FindObjectsByType<GameplayHUD>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None
+            FindObjectsInactive.Include
         );
         for (int i = 0; i < leaderboardHuds.Length; i++)
             leaderboardHuds[i].SetPvpHidden(hidden);
@@ -670,7 +670,7 @@ public sealed class PvpMatchManager : MonoBehaviour
         }
 
         PvpProjectile[] projectiles = FindObjectsByType<PvpProjectile>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None
+            FindObjectsInactive.Include
         );
         for (int i = 0; i < projectiles.Length; i++)
         {
@@ -681,7 +681,7 @@ public sealed class PvpMatchManager : MonoBehaviour
 
     private static void ClearPlayerBullets()
     {
-        Bullet[] bullets = FindObjectsByType<Bullet>(FindObjectsSortMode.None);
+        Bullet[] bullets = FindObjectsByType<Bullet>();
         for (int i = 0; i < bullets.Length; i++)
         {
             if (bullets[i] != null)
@@ -1006,7 +1006,7 @@ public sealed class PvpMatchManager : MonoBehaviour
 
     private static PvpCombatant FindPlayerCombatant()
     {
-        PvpCombatant[] combatants = FindObjectsByType<PvpCombatant>(FindObjectsSortMode.None);
+        PvpCombatant[] combatants = FindObjectsByType<PvpCombatant>();
         for (int i = 0; i < combatants.Length; i++)
         {
             if (combatants[i].IsPlayer)

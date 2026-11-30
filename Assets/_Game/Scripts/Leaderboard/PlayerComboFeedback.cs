@@ -95,7 +95,7 @@ public sealed class PlayerComboFeedback : MonoBehaviour
     {
         TMP_Text label = ArcadeUiFactory.Label(parent,name,text,display ? ArcadeKitAssets.Display : ArcadeKitAssets.BodyBold,
             size,color,TextAlignmentOptions.Center,Vector2.one*.5f,Vector2.one*.5f,position,bounds);
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.raycastTarget = false;
         label.outlineColor = Ink;

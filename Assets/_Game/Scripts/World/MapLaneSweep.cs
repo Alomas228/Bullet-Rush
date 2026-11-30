@@ -649,9 +649,9 @@ public class MapLaneSweep : MonoBehaviour, IDangerZone
     {
         Vector3 normal = sweepDirection;
 
-        Enemy[] enemies = Enemy.SnapshotAlive();
+        using var snapshot = Enemy.RentAliveSnapshot(out var enemies);
 
-        for (int i = 0; i < enemies.Length; i++)
+        for (int i = 0; i < enemies.Count; i++)
         {
             Enemy enemy = enemies[i];
 

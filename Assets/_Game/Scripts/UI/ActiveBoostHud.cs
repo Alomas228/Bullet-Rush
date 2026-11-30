@@ -48,7 +48,8 @@ public sealed class ActiveBoostHud : MonoBehaviour
     private void LateUpdate()
     {
         if (row == null) return;
-        row.anchoredPosition = new Vector2(12, RunOxygenHud.Visible ? -162 : -99);
+        Vector2 position = new Vector2(12, RunOxygenHud.Visible ? -162 : -99);
+        if (row.anchoredPosition != position) row.anchoredPosition = position;
         bool playing=GameStateManager.Instance != null && GameStateManager.Instance.CurrentState==GameState.Playing && !GameModeManager.IsPvp;
         if (!playing || PlayerHealth.Instance == null || !PlayerHealth.Instance.gameObject.activeInHierarchy)
         { if(row.gameObject.activeSelf) row.gameObject.SetActive(false); return; }
@@ -73,7 +74,8 @@ public sealed class ActiveBoostHud : MonoBehaviour
         bool active=seconds>.001f;
         if (badge.Root.gameObject.activeSelf!=active) badge.Root.gameObject.SetActive(active);
         if (!active) return;
-        badge.Root.anchoredPosition=new Vector2(visible++*55f,0);
+        Vector2 position = new Vector2(visible++*55f,0);
+        if (badge.Root.anchoredPosition != position) badge.Root.anchoredPosition = position;
         badge.Ring.fillAmount=fraction;
         badge.Ring.color=fraction>.5f?Color.Lerp(Yellow,Green,(fraction-.5f)*2f):Color.Lerp(Red,Yellow,fraction*2f);
         int count=Mathf.CeilToInt(seconds);

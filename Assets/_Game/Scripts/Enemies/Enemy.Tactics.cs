@@ -91,10 +91,8 @@ public partial class Enemy
         float radius = selfCollider != null
             ? Mathf.Clamp(Mathf.Min(selfCollider.bounds.extents.x, selfCollider.bounds.extents.z), 0.15f, 0.7f)
             : 0.3f;
-        foreach (RaycastHit hit in Physics.SphereCastAll(transform.position + Vector3.up * rayHeight,
-            radius, delta / distance, distance, ~0, QueryTriggerInteraction.Ignore))
-            if (StructureQuery.IsWorldStructure(hit.collider)) return false;
-        return true;
+        return !StructureQuery.TrySphereCastStructure(transform.position + Vector3.up * rayHeight,
+            radius, delta / distance, distance, out _);
     }
 
     private System.Collections.IEnumerator RetreatAnimation()
@@ -109,10 +107,9 @@ public partial class Enemy
             transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
         const float duration = 1.65f;
         float distance = 3.4f;
-        foreach (RaycastHit hit in Physics.SphereCastAll(start + Vector3.up * rayHeight,
-            0.25f, direction, distance, ~0, QueryTriggerInteraction.Ignore))
-            if (StructureQuery.IsWorldStructure(hit.collider))
-                distance = Mathf.Min(distance, Mathf.Max(0f, hit.distance - 0.15f));
+        if (StructureQuery.TrySphereCastStructure(start + Vector3.up * rayHeight,
+            0.25f, direction, distance, out float nearest))
+            distance = Mathf.Min(distance, Mathf.Max(0f, nearest - 0.15f));
         float elapsed = 0f;
         while (elapsed < duration)
         {
@@ -198,7 +195,8 @@ public partial class Enemy
         if (bleedActive && bleedStacks >= 3 && !inheritedBleeding && journey.HasSynergy("Synergy_BloodBomb"))
         {
             int count = 0;
-            foreach (var enemy in SnapshotAlive())
+            using var snapshot = RentAliveSnapshot(out var enemies);
+            foreach (var enemy in enemies)
             {
                 if (count >= 3) break;
                 if (enemy == null || enemy == this || enemy.IsDead || (enemy.transform.position - transform.position).sqrMagnitude > 16) continue;

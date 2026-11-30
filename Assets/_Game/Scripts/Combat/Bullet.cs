@@ -5,6 +5,7 @@ public class Bullet : MonoBehaviour
 {
     private static readonly List<Bullet> activeBullets =
         new List<Bullet>(32);
+    private int activeIndex = -1;
 
     [Header("Bullet")]
     [SerializeField] private float speed = 15f;
@@ -69,7 +70,7 @@ public class Bullet : MonoBehaviour
     private GameObject bulletPrefab;
     private string weaponId;
     private int shotCycle, volleyIndex;
-    private readonly HashSet<int> directHitIds = new HashSet<int>();
+    private readonly HashSet<EntityId> directHitIds = new HashSet<EntityId>();
     private TracerEffect visualTracer;
     public void SetShotIdentity(int cycle, int volley) { shotCycle = cycle; volleyIndex = volley; }
     public void SetRunMechanics(Weapon source, RunPerk evolution) { sourceWeapon = source; runEvolution = evolution; }
@@ -116,13 +117,25 @@ public class Bullet : MonoBehaviour
 
     private void OnEnable()
     {
-        if (!activeBullets.Contains(this))
-            activeBullets.Add(this);
+        if (activeIndex >= 0) return;
+        activeIndex = activeBullets.Count;
+        activeBullets.Add(this);
     }
 
     private void OnDisable()
     {
-        activeBullets.Remove(this);
+        if (activeIndex >= 0)
+        {
+            int last = activeBullets.Count - 1;
+            if (activeIndex < last)
+            {
+                Bullet moved = activeBullets[last];
+                activeBullets[activeIndex] = moved;
+                moved.activeIndex = activeIndex;
+            }
+            if (activeIndex <= last) activeBullets.RemoveAt(last);
+            activeIndex = -1;
+        }
         if (visualTracer != null)
             visualTracer.Detach(transform);
         visualTracer = null;
@@ -534,7 +547,7 @@ public class Bullet : MonoBehaviour
 
         if (enemy == ignoredEnemy)
             return;
-        if (!directHitIds.Add(enemy.GetInstanceID())) return;
+        if (!directHitIds.Add(enemy.GetEntityId())) return;
         if (JourneyRules.UsesPiercingTrial(weaponId))
             GameplayJourney.Instance?.ProgressTrial(weaponId, directHitIds.Count, true);
         enemy.RecordPairedHit(weaponId, shotCycle, volleyIndex);
@@ -787,12 +800,8 @@ public class Bullet : MonoBehaviour
         // этим взрывом, считаются одним событием (KillsInSingleEvent).
         int explosionEventId = DamageEventId.Next();
 
-        Collider[] colliders =
-            StructureQuery.OverlapSphere(
-                transform.position,
-                explosionRadius,
-                out int colliderCount
-            );
+        using var overlap = StructureQuery.RentOverlapSphere(
+            transform.position, explosionRadius, out Collider[] colliders, out int colliderCount);
 
         for (int i = 0; i < colliderCount; i++)
         {
@@ -935,12 +944,8 @@ public class Bullet : MonoBehaviour
         bool wetOrigin = hitEnemy.IsWet;
         float effectiveRadius = MapCombatRules.LightningRange(
             Mathf.Min(chainLightningRadius, 5f), wetOrigin);
-        Collider[] colliders =
-            StructureQuery.OverlapSphere(
-                fromPosition,
-                effectiveRadius,
-                out int colliderCount
-            );
+        using var overlap = StructureQuery.RentOverlapSphere(
+            fromPosition, effectiveRadius, out Collider[] colliders, out int colliderCount);
 
         int targetsHit = 0;
 

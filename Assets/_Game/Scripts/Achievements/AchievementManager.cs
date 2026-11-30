@@ -384,7 +384,7 @@ public class AchievementManager : MonoBehaviour
         if (!runActive)
             return;
 
-        bool changed = false;
+        if (wasPerfect) runPerfectWaves++;
 
         for (int i = 0; i < achievements.Count; i++)
         {
@@ -396,8 +396,7 @@ public class AchievementManager : MonoBehaviour
             switch (achievement.ConditionType)
             {
                 case AchievementConditionType.CumulativeWaves:
-                      AddStoredProgress(achievement, wave > 0 ? 1f : 0f);
-                    changed = true;
+                    AddStoredProgress(achievement, wave > 0 ? 1f : 0f);
                     break;
 
                 case AchievementConditionType.ReachWaveWithoutDamage:
@@ -409,10 +408,7 @@ public class AchievementManager : MonoBehaviour
 
                 case AchievementConditionType.PerfectWavesInRun:
                     if (wasPerfect)
-                    {
-                        runPerfectWaves++;
                         SetRunProgress(achievement.Id, runPerfectWaves);
-                    }
                     break;
             }
 

@@ -27,8 +27,6 @@ public class TimedCourierObjective : MonoBehaviour
         rewardCoins = coins;
         completed = onCompleted;
 
-        transform.position = new Vector3(transform.position.x, 0.08f, transform.position.z);
-        transform.localScale = new Vector3(1.4f, 0.12f, 1.4f);
         ShowStatus();
     }
 
@@ -41,8 +39,7 @@ public class TimedCourierObjective : MonoBehaviour
         ShowStatus();
 
         if (player != null &&
-            Vector3.SqrMagnitude(player.position - transform.position) <=
-            collectDistance * collectDistance)
+            WaveObjectiveVisual.HorizontalDistanceSquared(player.position, transform.position) <= collectDistance * collectDistance)
         {
             Finish(true);
             return;

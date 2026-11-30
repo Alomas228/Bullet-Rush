@@ -863,12 +863,7 @@ public partial class WaveEventDirector : MonoBehaviour
             return;
         }
 
-        activeObjective = CreateObjectiveMarker(
-            "CourierObjective",
-            position,
-            new Color(0.25f, 0.9f, 0.7f),
-            1.4f
-        );
+        activeObjective = WaveObjectiveVisual.Courier(position, player.transform.position);
 
         TimedCourierObjective objective =
             activeObjective.AddComponent<TimedCourierObjective>();
@@ -901,12 +896,7 @@ public partial class WaveEventDirector : MonoBehaviour
             return;
         }
 
-        activeObjective = CreateObjectiveMarker(
-            "RewardCache",
-            position,
-            new Color(1f, 0.72f, 0.2f),
-            0.9f
-        );
+        activeObjective = WaveObjectiveVisual.Cache(position, false);
 
         RewardChoicePoint choice =
             activeObjective.AddComponent<RewardChoicePoint>();
@@ -921,37 +911,6 @@ public partial class WaveEventDirector : MonoBehaviour
             }
         );
         activeObjective = choice.gameObject;
-    }
-
-    private static GameObject CreateObjectiveMarker(
-        string objectName,
-        Vector3 position,
-        Color color,
-        float height)
-    {
-        GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        marker.name = objectName;
-        marker.transform.position = new Vector3(position.x, height * 0.5f, position.z);
-        marker.transform.localScale = new Vector3(1.1f, height * 0.5f, 1.1f);
-
-        Collider collider = marker.GetComponent<Collider>();
-        if (collider != null)
-            Destroy(collider);
-
-        Renderer renderer = marker.GetComponent<Renderer>();
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null)
-            shader = Shader.Find("Standard");
-
-        if (renderer != null && shader != null)
-        {
-            Material material = new Material(shader);
-            material.color = color;
-            renderer.material = material;
-            marker.AddComponent<ObjectiveMarkerMaterialCleanup>().Initialize(material);
-        }
-
-        return marker;
     }
 
     private void HandleEliteHuntTargetSpawned(Enemy enemy)

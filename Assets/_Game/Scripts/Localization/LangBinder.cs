@@ -23,8 +23,8 @@ using UnityEngine.UI;
 public class LangBinder : MonoBehaviour
 {
     /// <summary>instance id компонента -> сам компонент и его ключ.</summary>
-    private static readonly Dictionary<int, BoundText> Bound =
-        new Dictionary<int, BoundText>();
+    private static readonly Dictionary<EntityId, BoundText> Bound =
+        new Dictionary<EntityId, BoundText>();
 
     private struct BoundText
     {
@@ -103,7 +103,7 @@ public class LangBinder : MonoBehaviour
     /// </summary>
     public static void ReapplyAll()
     {
-        List<int> dead = null;
+        List<EntityId> dead = null;
 
         foreach (var pair in Bound)
         {
@@ -112,7 +112,7 @@ public class LangBinder : MonoBehaviour
             // Unity "пустые" уничтоженные объекты сравниваются с null.
             if (component == null)
             {
-                (dead ?? (dead = new List<int>())).Add(pair.Key);
+                (dead ?? (dead = new List<EntityId>())).Add(pair.Key);
                 continue;
             }
 
@@ -193,7 +193,7 @@ public class LangBinder : MonoBehaviour
         if (key == null)
             return;
 
-        int id = component.GetInstanceID();
+        EntityId id = component.GetEntityId();
 
         Bound[id] = new BoundText
         {

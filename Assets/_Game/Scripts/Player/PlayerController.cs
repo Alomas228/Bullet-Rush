@@ -22,6 +22,7 @@ public partial class PlayerController : MonoBehaviour
     private Rigidbody rb;
     private Collider playerCollider;
     private PlayerStats playerStats;
+    private Weapon aimingWeapon;
 
     private Vector2 input;
     private Vector3 movement;
@@ -113,6 +114,7 @@ public partial class PlayerController : MonoBehaviour
 
         playerStats =
             GetComponent<PlayerStats>();
+        aimingWeapon = GetComponentInChildren<Weapon>(true);
 
 
         if (playerCamera == null)
@@ -687,6 +689,46 @@ public partial class PlayerController : MonoBehaviour
             );
     }
 
+    internal bool TryGetCursorPoint(float height, out Vector3 point)
+    {
+        point = default;
+        if (Mouse.current == null || playerCamera == null) return false;
+        Ray ray = playerCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+        if (!new Plane(Vector3.up, Vector3.up * height).Raycast(ray, out float distance)) return false;
+        point = ray.GetPoint(distance);
+        return true;
+    }
+
+    internal bool TryAlignCursorWithMuzzle(Transform muzzle)
+    {
+        if (muzzle == null || !TryGetCursorPoint(muzzle.position.y, out Vector3 point)) return false;
+
+        Vector3 targetDirection = point - transform.position;
+        targetDirection.y = 0f;
+        float distance = targetDirection.magnitude;
+        if (distance < .025f) return true;
+
+        Vector3 currentForward = muzzle.forward;
+        currentForward.y = 0f;
+        if (currentForward.sqrMagnitude < .0001f) return false;
+        currentForward.Normalize();
+
+        Vector3 right = Vector3.Cross(Vector3.up, currentForward);
+        Vector3 offset = muzzle.position - transform.position;
+        float sideways = Vector3.Dot(offset, right);
+        float forwardOffset = Mathf.Max(0f, Vector3.Dot(offset, currentForward) + .05f);
+
+        // If the cursor is inside the character/weapon silhouette, keep aiming
+        // outwards instead of letting a shot turn backwards through the model.
+        float minRange = Mathf.Sqrt(sideways * sideways + forwardOffset * forwardOffset);
+        float effectiveRange = Mathf.Max(distance, Mathf.Max(minRange, .025f));
+        float offsetAngle = Mathf.Asin(Mathf.Clamp(sideways / effectiveRange, -1f, 1f)) * Mathf.Rad2Deg;
+        Vector3 wantedForward = Quaternion.AngleAxis(-offsetAngle, Vector3.up) * (targetDirection / distance);
+        float correction = Vector3.SignedAngle(currentForward, wantedForward, Vector3.up);
+        transform.rotation = Quaternion.AngleAxis(correction, Vector3.up) * transform.rotation;
+        return true;
+    }
+
     private void HandleAiming()
     {
         if (MobileControls.IsTouchDevice)
@@ -697,6 +739,9 @@ public partial class PlayerController : MonoBehaviour
         if (Mouse.current == null ||
             playerCamera == null)
             return;
+
+        if (aimingWeapon == null) aimingWeapon = GetComponentInChildren<Weapon>(true);
+        if (aimingWeapon != null && aimingWeapon.TryAlignToCursor()) return;
 
         Vector2 mousePosition =
             Mouse.current.position.ReadValue();

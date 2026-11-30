@@ -83,7 +83,12 @@ public sealed class WindowCloseButton : MonoBehaviour
             highest = order;
             top = item;
         }
-        if (top == null) return false;
+        if (top == null)
+        {
+            if (!ArcadeMenuSkin.TryKeyboardHubBack()) return false;
+            handledFrame = Time.frameCount;
+            return true;
+        }
         handledFrame = Time.frameCount;
         top.button.onClick.Invoke();
         return true;

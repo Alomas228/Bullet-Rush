@@ -4,6 +4,7 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using static GameplayJourney;
 
@@ -19,6 +20,8 @@ public sealed partial class JourneyUI : MonoBehaviour, ILangRefreshable
     private Button journalButton;
     private GameOverUI modernResults;
     private bool ownsPause, journalOpen;
+    private bool rewardChoiceOpen;
+    private RewardChoicePoint rewardChoiceOwner;
     private int tab;
     public void Bind(GameplayJourney owner)
     {
@@ -65,13 +68,25 @@ public sealed partial class JourneyUI : MonoBehaviour, ILangRefreshable
             else if (!IsBlocking && !CampaignCompletionUI.IsOpen && (state != GameState.Playing || Time.timeScale > 0)) OpenJournal();
         }
         if (IsBlocking && ownsPause && state != GameState.Playing) Close();
+        if (rewardChoiceOpen)
+        {
+            if (rewardChoiceOwner == null || !rewardChoiceOwner.isActiveAndEnabled) Close();
+            else if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) WindowCloseButton.CloseTop();
+        }
+        UpdateProtectedChoice();
         if (IsBlocking && illustratedJournal && journalPortrait != ResponsiveUi.Portrait) OpenJournal();
         notice.rectTransform.anchoredPosition = new Vector2(0, MobileControls.IsTouchDevice
             ? (ResponsiveUi.Portrait ? 445 : 150) : 76);
     }
     public void Close()
     {
+        var events = EventSystem.current;
+        if (modal != null && events != null && events.currentSelectedGameObject != null &&
+            events.currentSelectedGameObject.transform.IsChildOf(modal)) events.SetSelectedGameObject(null);
         if (modal != null) modal.gameObject.SetActive(false);
+        rewardChoiceOpen = false;
+        rewardChoiceOwner = null;
+        ClearProtectedChoice();
         journalOpen = false;
         illustratedJournal = false;
         GetComponent<WeaponRangePreview>()?.StopPreview();
@@ -79,7 +94,8 @@ public sealed partial class JourneyUI : MonoBehaviour, ILangRefreshable
             !CampaignCompletionUI.IsOpen && !(PauseManager.Instance != null && PauseManager.Instance.IsPaused)) Time.timeScale = 1;
         ownsPause = false;
     }
-    private void Prepare(string title, bool closeable, UnityEngine.Events.UnityAction dismiss = null, bool journalStyle = false)
+    private void Prepare(string title, bool closeable, UnityEngine.Events.UnityAction dismiss = null, bool journalStyle = false,
+        Vector2? customSize = null)
     {
         GetComponent<WeaponRangePreview>()?.StopPreview();
         if (modal != null) { modal.gameObject.SetActive(false); Destroy(modal.gameObject); }
@@ -91,7 +107,7 @@ public sealed partial class JourneyUI : MonoBehaviour, ILangRefreshable
         modal = ArcadeUiFactory.Stretch(canvasRoot, "JourneyModal");
         ArcadeUiFactory.Image(modal, null, ArcadeUiTheme.Backdrop).raycastTarget = true;
         Canvas.ForceUpdateCanvases();
-        Vector2 dimensions=journalStyle?(journalPortrait?new Vector2(880,1370):new Vector2(1160,780)):new Vector2(860,620);
+        Vector2 dimensions=customSize ?? (journalStyle?(journalPortrait?new Vector2(880,1370):new Vector2(1160,780)):new Vector2(860,620));
         var board = UiArtboard.Create(modal, dimensions+new Vector2(24,24),journalStyle);
         card = ArcadeUiFactory.At(board, "Card", Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero,
             dimensions);
@@ -149,6 +165,86 @@ public sealed partial class JourneyUI : MonoBehaviour, ILangRefreshable
             int index = i;
             RowButton(choices[i], () => { Close(); selected(index); });
         }
+    }
+
+    public bool TryShowRewardCache(RewardChoicePoint owner, Action<int> selected)
+    {
+        if (owner == null || IsBlocking || Time.timeScale <= 0f || CampaignCompletionUI.IsOpen ||
+            GameStateManager.Instance?.CurrentState != GameState.Playing) return false;
+        journalOpen = false;
+        Prepare(T("НАГРАДА ТАЙНИКА", "CACHE REWARD", "SANDIK ÖDÜLÜ"), true, customSize: new Vector2(680, 464));
+        rewardChoiceOpen = true;
+        rewardChoiceOwner = owner;
+        content.parent.gameObject.SetActive(false);
+
+        var subtitle = Label(card, "Subtitle", new Vector2(.5f, 1), new Vector2(0, -65), new Vector2(570, 32), 20, TextAlignmentOptions.Center);
+        subtitle.text = T("Выбери одну награду", "Choose one reward", "Bir ödül seç");
+        subtitle.color = MenuSheet.Muted;
+
+        void Pick(int option)
+        {
+            if (!rewardChoiceOpen || rewardChoiceOwner != owner || owner == null) return;
+            Close();
+            selected(option);
+        }
+
+        var damage = RewardCard("DamageCard", -110, MenuSheet.Ochre, UpgradeType.Damage,
+            T("ОГНЕВАЯ МОЩЬ", "FIREPOWER", "ATEŞ GÜCÜ"),
+            T("+12% к урону", "+12% damage", "+%12 hasar"),
+            T("До конца забега", "For the rest of the run", "Koşu sonuna kadar"), () => Pick(0));
+        RewardCard("RecoveryCard", -248, MenuSheet.Sage, UpgradeType.HealthRegen,
+            T("ПРИПАСЫ", "SUPPLIES", "MALZEMELER"),
+            T("+25% максимального HP · 8 монет", "+25% max HP healed · 8 coins", "+%25 azami can iyileşmesi · 8 jeton"),
+            T("Мгновенное восстановление", "Instant recovery", "Anında iyileşme"), () => Pick(1));
+
+        var hint = Label(card, "Hint", new Vector2(.5f, 1), new Vector2(0, -402), new Vector2(600, 30), 16, TextAlignmentOptions.Center);
+        hint.text = MobileControls.IsTouchDevice
+            ? T("Нажми на карточку, чтобы забрать награду", "Tap a card to claim the reward", "Ödül için karta dokun")
+            : T("Клик или Enter · Esc — закрыть", "Click or Enter · Esc — close", "Tıkla veya Enter · Esc — kapat");
+        hint.color = MenuSheet.Muted;
+        EventSystem.current?.SetSelectedGameObject(damage.gameObject);
+        return true;
+    }
+
+    public void CloseRewardCache(RewardChoicePoint owner)
+    {
+        if (rewardChoiceOpen && rewardChoiceOwner == owner) Close();
+    }
+
+    private Button RewardCard(string name, float y, Color accent, UpgradeType icon, string title, string value,
+        string detail, UnityEngine.Events.UnityAction selected)
+    {
+        var rect = ArcadeUiFactory.At(card, name, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, y), new Vector2(616, 120));
+        var surface = ArcadeUiFactory.Image(rect, ArcadeKitAssets.CutPanel, MenuSheet.Card, true);
+        surface.raycastTarget = true;
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = surface;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        var colors = button.colors;
+        colors.highlightedColor = new Color(.97f, .94f, .84f);
+        colors.selectedColor = new Color(1f, .87f, .63f);
+        colors.pressedColor = new Color(.86f, .80f, .66f);
+        button.colors = colors;
+        button.onClick.AddListener(selected);
+
+        var tile = ArcadeUiFactory.At(rect, "IconTile", new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(14, 0), new Vector2(90, 90));
+        ArcadeUiFactory.Image(tile, ArcadeKitAssets.CutPanel, accent, true);
+        ArcadeUiFactory.Image(ArcadeUiFactory.Stretch(tile, "Icon", 10, 10, 10, 10), MenuSheetArt.Upgrade(icon), Color.white).preserveAspect = true;
+
+        void Text(string id, string text, float top, float height, float size, Color tint)
+        {
+            var line = ArcadeUiFactory.At(rect, id, new Vector2(0, 1), new Vector2(0, 1), new Vector2(120, -top), new Vector2(478, height));
+            var label = ArcadeUiFactory.Label(line, text, id == "Value" ? ArcadeKitAssets.BodyBold : ArcadeKitAssets.Body,
+                size, tint, TextAlignmentOptions.MidlineLeft);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = size * .75f;
+            label.fontSizeMax = size;
+        }
+
+        Text("Title", title, 11, 26, 18, MenuSheet.Muted);
+        Text("Value", value, 38, 43, 28, MenuSheet.Ink);
+        Text("Detail", detail, 83, 25, 17, MenuSheet.Muted);
+        return button;
     }
     public void OpenJournal()
     {

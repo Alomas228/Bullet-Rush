@@ -161,7 +161,7 @@ public class AbilityManager : MonoBehaviour
     private bool Reserve(AbilityKind kind, int preferred = -1)
     {
         if (SlotIndex(kind)>=0) return true;
-        if(innateActive==kind) preferred=0;
+        if(innateActive==kind) preferred=CharacterBuild.Swapped(CharacterBuild.Selected()?.MapPerkId)?1:0;
         int slot = preferred >= 0 && preferred < activeKinds.Length && !activeKinds[preferred].HasValue ? preferred : FirstFreeSlot();
         if (slot < 0) return false;
         activeKinds[slot] = kind; return true;

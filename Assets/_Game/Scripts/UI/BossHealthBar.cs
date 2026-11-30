@@ -16,11 +16,14 @@ public class BossHealthBar : MonoBehaviour, ILangRefreshable
     private Enemy currentBoss;
     private float nextBossSearchTime;
     private float cachedHealthPercent = -1f;
+    private int cachedBossPhase = -1;
+    private LangCode cachedLanguage;
+    private string cachedBossId;
 
     private void Update()
     {
         if (currentBoss == null ||
-            currentBoss.IsDead)
+            currentBoss.IsDead || !currentBoss.isActiveAndEnabled)
         {
             currentBoss = null;
 
@@ -43,29 +46,8 @@ public class BossHealthBar : MonoBehaviour, ILangRefreshable
 
     private void FindBoss()
     {
-        Enemy[] enemies =
-            FindObjectsByType<Enemy>(
-                FindObjectsInactive.Exclude
-            );
-
-        foreach (Enemy enemy in enemies)
-        {
-            if (enemy == null)
-                continue;
-
-            EnemyData data =
-                enemy.GetEnemyData();
-
-            if (data != null &&
-                data.EnemyType == EnemyType.Boss)
-            {
-                currentBoss = enemy;
-
-                Show();
-
-                return;
-            }
-        }
+        currentBoss = Enemy.FindAliveOfType(EnemyType.Boss);
+        if (currentBoss != null) Show();
     }
 
     private void UpdateBar()
@@ -93,16 +75,8 @@ public class BossHealthBar : MonoBehaviour, ILangRefreshable
             healthSlider.value = healthPercent;
         }
 
-        string bossLabel = GetBossLabel(currentBoss);
-
-        if (bossNameText != null &&
-            bossNameText.text != bossLabel)
-        {
-            bossNameText.text = bossLabel;
-        }
-
-        if (bossNameText != null)
-            bossNameText.color = currentBoss.BossDisplayColor;
+        if (cachedBossPhase != currentBoss.BossPhase || cachedLanguage != Lang.Code || cachedBossId != currentBoss.BossId)
+            RefreshLang();
     }
 
     // Имя босса берём из его ассета, а фазу показываем явно: смена
@@ -137,20 +111,25 @@ public class BossHealthBar : MonoBehaviour, ILangRefreshable
             bossNameText.text = GetBossLabel(currentBoss);
             bossNameText.color = currentBoss.BossDisplayColor;
         }
+        cachedBossPhase = currentBoss.BossPhase;
+        cachedLanguage = Lang.Code;
+        cachedBossId = currentBoss.BossId;
     }
 
     private void Show()
     {
-        if (bossPanel != null)
+        if (bossPanel != null && !bossPanel.activeSelf)
             bossPanel.SetActive(true);
     }
 
     private void Hide()
     {
-        if (bossPanel != null)
+        if (bossPanel != null && bossPanel.activeSelf)
             bossPanel.SetActive(false);
 
         currentBoss = null;
         cachedHealthPercent = -1f;
+        cachedBossPhase = -1;
+        cachedBossId = null;
     }
 }

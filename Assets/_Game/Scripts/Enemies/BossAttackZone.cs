@@ -173,12 +173,8 @@ public class BossAttackZone : MonoBehaviour, IDangerZone
 
     private void DamagePlayer()
     {
-        Collider[] targets =
-            StructureQuery.OverlapSphere(
-                transform.position,
-                radius,
-                out int targetCount
-            );
+        using var overlap = StructureQuery.RentOverlapSphere(
+            transform.position, radius, out Collider[] targets, out int targetCount);
 
         for (int i = 0; i < targetCount; i++)
         {

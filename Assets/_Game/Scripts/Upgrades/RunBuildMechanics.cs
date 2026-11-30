@@ -253,7 +253,8 @@ public static class RunBuildMechanics
             nextGravity = now + .85f;
             Vector3 center = enemy.transform.position;
             int pulled = 0;
-            foreach (Enemy other in Enemy.SnapshotAlive())
+            using var snapshot = Enemy.RentAliveSnapshot(out var enemies);
+            foreach (Enemy other in enemies)
             {
                 if (pulled >= 6) break;
                 if (other == null || other == enemy || other.IsDead) continue;
@@ -272,7 +273,8 @@ public static class RunBuildMechanics
             Vector3 pos = enemy.transform.position;
             VfxFactory.TrySpawnExplosion(pos, 2f, new Color(1f,.65f,.24f));
             int count = 0, eventId = DamageEventId.Next();
-            foreach (Enemy other in Enemy.SnapshotAlive())
+            using var snapshot = Enemy.RentAliveSnapshot(out var enemies);
+            foreach (Enemy other in enemies)
             {
                 if (count >= 5) break;
                 if (other == null || other == enemy || other.IsDead || (other.transform.position - pos).sqrMagnitude > 4f) continue;
@@ -298,7 +300,8 @@ public static class RunBuildMechanics
         bool overclock = Has(RunPerk.DroneOverclock);
         nextDrone = Time.time + (overclock ? .65f : .91f);
         Enemy target = null; float nearest = 64f;
-        foreach (Enemy e in Enemy.SnapshotAlive())
+        using var snapshot = Enemy.RentAliveSnapshot(out var enemies);
+        foreach (Enemy e in enemies)
         {
             if (e == null || e.IsDead) continue;
             float sq = (e.transform.position - drone.transform.position).sqrMagnitude;

@@ -493,8 +493,7 @@ public static class DamageNumberSystem
 
         DamageNumber[] strays =
             Object.FindObjectsByType<DamageNumber>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
 
         if (strays.Length == 0)
             return;

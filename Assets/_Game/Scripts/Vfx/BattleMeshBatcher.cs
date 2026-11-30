@@ -16,6 +16,8 @@ public sealed class BattleMeshBatcher : MonoBehaviour
         new Dictionary<(Mesh, Material, int, ShadowCastingMode, bool), List<MeshRenderer>>();
     private readonly Matrix4x4[] matrices = new Matrix4x4[511];
     private readonly List<(Mesh mesh, Material material, int layer, ShadowCastingMode shadows, bool receive)> unusedKeys = new List<(Mesh, Material, int, ShadowCastingMode, bool)>();
+    private static readonly List<Material> materialBuffer = new List<Material>(4);
+    private static readonly List<MeshRenderer> rendererBuffer = new List<MeshRenderer>(16);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { instance = null; unavailable = false; }
@@ -23,7 +25,12 @@ public sealed class BattleMeshBatcher : MonoBehaviour
     public static void Register(MeshRenderer renderer)
     {
         if (renderer == null || !renderer.enabled || renderer.forceRenderingOff || unavailable || !SystemInfo.supportsInstancing ||
-            renderer.sharedMaterials.Length != 1 || (renderer.lightmapIndex >= 0 && renderer.lightmapIndex < 65534)) return;
+            (renderer.lightmapIndex >= 0 && renderer.lightmapIndex < 65534)) return;
+        if (instance != null && instance.registeredSet.Contains(renderer)) return;
+        renderer.GetSharedMaterials(materialBuffer);
+        bool singleMaterial = materialBuffer.Count == 1;
+        materialBuffer.Clear();
+        if (!singleMaterial) return;
         MeshFilter filter = renderer.GetComponent<MeshFilter>();
         if (filter == null || filter.sharedMesh == null || filter.sharedMesh.subMeshCount != 1) return;
         Material material = renderer.sharedMaterial;
@@ -40,7 +47,9 @@ public sealed class BattleMeshBatcher : MonoBehaviour
     public static void RegisterTree(GameObject root)
     {
         if (root == null || unavailable || !SystemInfo.supportsInstancing) return;
-        foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true)) Register(renderer);
+        root.GetComponentsInChildren(true, rendererBuffer);
+        foreach (MeshRenderer renderer in rendererBuffer) Register(renderer);
+        rendererBuffer.Clear();
     }
 
     private void LateUpdate()
@@ -52,7 +61,9 @@ public sealed class BattleMeshBatcher : MonoBehaviour
             if (renderer == null)
             {
                 registeredSet.Remove(renderer);
-                registered.RemoveAt(i);
+                int last = registered.Count - 1;
+                registered[i] = registered[last];
+                registered.RemoveAt(last);
                 continue;
             }
             if (!renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.HasPropertyBlock() ||

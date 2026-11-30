@@ -10,6 +10,7 @@ public sealed partial class ArcadeMenuSkin
     private readonly List<Material> campMaterials = new List<Material>();
     private readonly Dictionary<(int,float),Material> campMaterialCache = new Dictionary<(int,float),Material>();
     private readonly List<Mesh> campMeshes = new List<Mesh>();
+    private Texture2D campPaletteTexture;
     private string campClothingName;
     private string campWeaponName;
     private bool campAppearanceInitialized;
@@ -121,6 +122,8 @@ public sealed partial class ArcadeMenuSkin
         ClearHubSceneryReferences();
         foreach (Material mat in campMaterials) if (mat != null) Destroy(mat);
         foreach (Mesh mesh in campMeshes) if (mesh != null) Destroy(mesh);
+        if (campPaletteTexture != null) Destroy(campPaletteTexture);
+        campPaletteTexture = null;
         campMaterials.Clear();
         campMaterialCache.Clear();
         campMeshes.Clear();

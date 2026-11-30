@@ -31,6 +31,7 @@ public static class ArcadeKitAssets
     public static Sprite Spark => Simple("spark");
     public static Sprite Coin => Simple("coin");
     public static Sprite Chest => Simple("chest");
+    public static Sprite GuardedCacheArt => Simple("guarded_cache");
     public static Sprite Knob => Simple("knob");
     // Квадратные полосы с небольшим скруглением вместо овальных pill-спрайтов.
     public static Sprite BarTrack => RoundRect;

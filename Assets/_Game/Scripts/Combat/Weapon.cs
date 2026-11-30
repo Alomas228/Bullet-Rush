@@ -30,6 +30,8 @@ public class Weapon : MonoBehaviour
     private readonly System.Collections.Generic.List<Transform> cachedVisualMuzzles = new();
     private int nextVisualMuzzle;
     private GameObject activeWeaponVisual;
+    private MeshRenderer trialGripRenderer;
+    private ClothingData trialGripClothing;
     private float appliedWeaponScoreBonus;
 
     private RunUpgrades runUpgrades;
@@ -528,7 +530,14 @@ public class Weapon : MonoBehaviour
             if (gap <= .28f) overdriveCharge = Mathf.Clamp01(overdriveCharge + gap / (evolution == RunPerk.MinigunHeat ? 2f : 1.65f));
         }
         lastVolleyTime = Time.time;
-        Vector3 visualMuzzle = GetVisualMuzzle(firePoint).position;
+        // Synchronize the pose even if Weapon.Update runs before PlayerController.Update.
+        // The model and projectile must share the same muzzle and forward vector.
+        if (MobileControls.IsTouchDevice) playerController?.ApplyMobileAim();
+        else TryAlignToCursor();
+        Transform muzzle = GetVisualMuzzle(firePoint);
+        Vector3 visualMuzzle = muzzle.position;
+        Vector3 launchPosition = visualMuzzle;
+        Vector3 aimDirection = muzzle.forward;
         int count = GetProjectileCount();
         float volleyScale = WeaponData.GetVolleyDamageScale(weaponData.ProjectileCount, count);
         if (evolution == RunPerk.ShotgunSlug && playerStats != null)
@@ -538,7 +547,7 @@ public class Weapon : MonoBehaviour
         }
         for (int i = 0; i < count; i++)
         {
-            FireProjectile(firePoint, visualMuzzle, i == 0, volleyScale, first, last, evolution, ammoBefore);
+            FireProjectile(launchPosition, aimDirection, visualMuzzle, i == 0, volleyScale, first, last, evolution, ammoBefore);
         }
 
         ApplyRecoil(firePoint);
@@ -587,7 +596,8 @@ public class Weapon : MonoBehaviour
     }
 
     private void FireProjectile(
-        Transform firePoint,
+        Vector3 launchPosition,
+        Vector3 aimDirection,
         Vector3 visualMuzzle,
         bool muzzleFlash,
         float volleyScale,
@@ -604,7 +614,7 @@ public class Weapon : MonoBehaviour
 
         Vector3 direction =
             GetProjectileDirection(
-                firePoint,
+                aimDirection,
                 evolution == RunPerk.ShotgunSlug ? 0f : evolution == RunPerk.ShotgunWide ? weaponData.SpreadAngle * 1.25f : weaponData.SpreadAngle
             );
 
@@ -614,7 +624,7 @@ public class Weapon : MonoBehaviour
         Bullet bullet =
             BulletPool.Spawn(
                 bulletPrefab,
-                firePoint.position,
+                launchPosition,
                 rotation
             );
 
@@ -713,33 +723,14 @@ public class Weapon : MonoBehaviour
     }
 
     private Vector3 GetProjectileDirection(
-        Transform firePoint,
+        Vector3 aimDirection,
         float spreadAngle)
     {
         if (spreadAngle <= 0f)
-            return firePoint.forward;
+            return aimDirection;
 
-        Vector2 randomCircle =
-            Random.insideUnitCircle;
-
-        float horizontalAngle =
-            randomCircle.x *
-            spreadAngle;
-
-        float verticalAngle =
-            randomCircle.y *
-            spreadAngle;
-
-        Quaternion spreadRotation =
-            Quaternion.Euler(
-                verticalAngle,
-                horizontalAngle,
-                0f
-            );
-
-        return
-            spreadRotation *
-            firePoint.forward;
+        // Arena weapons spread in the horizontal plane, symmetrically around the aim direction.
+        return Quaternion.AngleAxis(Random.insideUnitCircle.x * spreadAngle, Vector3.up) * aimDirection;
     }
 
     // =========================================================
@@ -835,6 +826,7 @@ public class Weapon : MonoBehaviour
         cachedFirePoint = null;
         cachedVisualMuzzles.Clear();
         nextVisualMuzzle = 0;
+        trialGripRenderer = null;
         foreach (Transform child in weaponVisualRoot)
         {
             child.gameObject.SetActive(false);
@@ -858,6 +850,20 @@ public class Weapon : MonoBehaviour
 
         visual.transform.localScale =
             Vector3.one;
+
+        if (PlayerWeaponGripTrial.Enabled && playerController != null)
+        {
+            var body = playerController.GetComponent<MeshRenderer>();
+            if (body != null)
+                trialGripRenderer = PlayerWeaponGripTrial.Attach(visual.transform, playerController.transform,
+                    body.sharedMaterial, trialGripClothing);
+        }
+    }
+
+    internal void RefreshGripAppearance(ClothingData clothing)
+    {
+        trialGripClothing = clothing;
+        if (trialGripRenderer != null) PlayerWeaponGripTrial.SetColor(trialGripRenderer, clothing);
     }
 
     // =========================================================
@@ -903,6 +909,18 @@ public class Weapon : MonoBehaviour
         Transform muzzle = cachedVisualMuzzles[nextVisualMuzzle];
         nextVisualMuzzle = (nextVisualMuzzle + 1) % count;
         return muzzle != null ? muzzle : fallback;
+    }
+
+    internal bool TryAlignToCursor()
+    {
+        if (playerController == null || !isActiveAndEnabled) return false;
+        Transform firePoint = FindFirePoint();
+        if (firePoint == null) return false;
+        // A single barrel can align exactly to the cursor. Multi-barrel models
+        // align their central axis, and each selected barrel retains its own origin.
+        Transform aimReference = cachedVisualMuzzles.Count == 1 && cachedVisualMuzzles[0] != null
+            ? cachedVisualMuzzles[0] : firePoint;
+        return playerController.TryAlignCursorWithMuzzle(aimReference);
     }
 
     // =========================================================
@@ -1010,5 +1028,172 @@ public class Weapon : MonoBehaviour
         if (playerStats != null && appliedWeaponScoreBonus != 0f)
             playerStats.RemoveScorePercent(appliedWeaponScoreBonus);
         appliedWeaponScoreBonus = 0f;
+    }
+}
+
+// Experimental visual-only grip. Switching Enabled to false restores the original
+// side-mounted weapon in both gameplay and the camp; no prefab edits are required.
+internal static class PlayerWeaponGripTrial
+{
+    internal static bool Enabled => false;
+
+    private static readonly System.Collections.Generic.Dictionary<Bounds, Mesh> gripMeshes = new();
+    private static readonly int baseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int colorId = Shader.PropertyToID("_Color");
+    private static readonly int baseMapId = Shader.PropertyToID("_BaseMap");
+    private static readonly int mainTexId = Shader.PropertyToID("_MainTex");
+
+    // bodyFrame has the same origin and +Z facing as the fighter's original cube.
+    // For the camp preview it is a scaled/rotated copy of that coordinate frame.
+    internal static MeshRenderer Attach(Transform weapon, Transform bodyFrame, Material material, ClothingData clothing)
+    {
+        if (weapon == null || bodyFrame == null || material == null || !TryWeaponBounds(weapon, out Bounds bounds)) return null;
+        if (!RelativeMatrix(weapon.parent, bodyFrame, out Matrix4x4 parentToBody)) return null;
+
+        // The rear of the visual model should sit just outside the front of the cube,
+        // irrespective of whether a short SMG or a long rifle is equipped.
+        Vector3 mount = Mount(bounds);
+        weapon.localPosition = parentToBody.inverse.MultiplyPoint3x4(mount);
+        weapon.localRotation = Quaternion.Inverse(parentToBody.rotation);
+        weapon.localScale = Vector3.one;
+
+        var hands = new GameObject("Trial - two-handed grip", typeof(MeshFilter), typeof(MeshRenderer));
+        hands.transform.SetParent(weapon, false);
+        hands.layer = bodyFrame.gameObject.layer;
+        if (!gripMeshes.TryGetValue(bounds, out Mesh mesh) || mesh == null)
+        {
+            mesh = BuildGrip(bounds, mount);
+            gripMeshes[bounds] = mesh;
+        }
+        hands.GetComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = hands.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        SetColor(renderer, clothing);
+        return renderer;
+    }
+
+    private static Vector3 Mount(Bounds weapon) => new Vector3(0f, -.12f, .535f - weapon.min.z);
+
+    internal static void SetColor(MeshRenderer renderer, ClothingData clothing)
+    {
+        if (renderer == null) return;
+        Color color = clothing != null ? clothing.BodyColor : Color.white;
+        if (clothing != null && clothing.HasSkinTexture)
+        {
+            // Dominant sleeve/side colours from the existing skin atlases, rather
+            // than applying the entire character atlas to each small arm.
+            int rgb = clothing.MapPerkId switch
+            {
+                "astronaut" => 0xE7E9E5, "bee" => 0xEFBA37, "camo" => 0x687446,
+                "cowboy" => 0x916341, "dinosaur" => 0x55994B, "gamer" => 0x222433,
+                "hawaiian" => 0x288AD2, "hipster" => 0x33343C, "king" => 0xF4BC35,
+                "ninja" => 0x212531, "police" => 0x305782, "pumpkin" => 0xDF7523,
+                "santa" => 0xAA2C37, "shark" => 0x518BB7, "suit" => 0x242831,
+                "winter" => 0xB73340, "zombie" => 0x8D9D5B, _ => 0xE7E7DF
+            };
+            color = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+        }
+        var block = new MaterialPropertyBlock();
+        block.SetColor(baseColorId, color);
+        block.SetColor(colorId, color);
+        block.SetTexture(baseMapId, Texture2D.whiteTexture);
+        block.SetTexture(mainTexId, Texture2D.whiteTexture);
+        renderer.SetPropertyBlock(block);
+    }
+
+    private static bool RelativeMatrix(Transform from, Transform ancestor, out Matrix4x4 result)
+    {
+        result = Matrix4x4.identity;
+        // Use local matrices so this still works during the player's spawn-scale animation.
+        while (from != null && from != ancestor)
+        {
+            result = Matrix4x4.TRS(from.localPosition, from.localRotation, from.localScale) * result;
+            from = from.parent;
+        }
+        return from == ancestor;
+    }
+
+    private static bool TryWeaponBounds(Transform weapon, out Bounds bounds)
+    {
+        bounds = default;
+        bool found = false;
+        foreach (var filter in weapon.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.sharedMesh == null || !RelativeMatrix(filter.transform, weapon, out Matrix4x4 matrix)) continue;
+            var meshBounds = filter.sharedMesh.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = meshBounds.center + Vector3.Scale(meshBounds.extents,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                Vector3 point = matrix.MultiplyPoint3x4(corner);
+                if (!found) { bounds = new Bounds(point, Vector3.zero); found = true; }
+                else bounds.Encapsulate(point);
+            }
+        }
+        return found && bounds.size.z > .02f;
+    }
+
+    private static Mesh BuildGrip(Bounds weapon, Vector3 mount)
+    {
+        var vertices = new System.Collections.Generic.List<Vector3>(144);
+        var normals = new System.Collections.Generic.List<Vector3>(144);
+        var indices = new System.Collections.Generic.List<int>(216);
+        float halfWidth = Mathf.Clamp(weapon.extents.x, .075f, .20f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            // Short, squared arms emerge at the front corners and hold the model
+            // on either side. The supporting hand is slightly farther forward.
+            Vector3 shoulder = new Vector3(side * .405f, -.17f, .44f);
+            Vector3 elbow = new Vector3(side * .43f, -.20f, .64f);
+            float contact = Mathf.Lerp(weapon.min.z, weapon.max.z, side > 0 ? .37f : .61f);
+            Vector3 hand = new Vector3(side * (halfWidth * .8f + .065f), mount.y - .05f, mount.z + contact);
+            AddSegment(shoulder - mount, elbow - mount, .175f, vertices, normals, indices);
+            AddSegment(elbow - mount, hand - mount, .165f, vertices, normals, indices);
+            AddBox(hand - mount, Quaternion.identity, new Vector3(.17f, .17f, .19f), vertices, normals, indices);
+        }
+        var mesh = new Mesh { name = "Experimental block grip", hideFlags = HideFlags.DontSave };
+        mesh.SetVertices(vertices);
+        mesh.SetNormals(normals);
+        mesh.SetTriangles(indices, 0);
+        mesh.RecalculateBounds();
+        mesh.UploadMeshData(true);
+        return mesh;
+    }
+
+    private static void AddSegment(Vector3 a, Vector3 b, float thickness,
+        System.Collections.Generic.List<Vector3> vertices, System.Collections.Generic.List<Vector3> normals,
+        System.Collections.Generic.List<int> indices)
+    {
+        Vector3 delta = b - a;
+        if (delta.sqrMagnitude < .0001f) return;
+        AddBox((a + b) * .5f, Quaternion.LookRotation(delta, Vector3.up),
+            new Vector3(thickness, thickness, delta.magnitude + .045f), vertices, normals, indices);
+    }
+
+    private static void AddBox(Vector3 center, Quaternion rotation, Vector3 size,
+        System.Collections.Generic.List<Vector3> vertices, System.Collections.Generic.List<Vector3> normals,
+        System.Collections.Generic.List<int> indices)
+    {
+        Vector3 x = rotation * Vector3.right * size.x * .5f;
+        Vector3 y = rotation * Vector3.up * size.y * .5f;
+        Vector3 z = rotation * Vector3.forward * size.z * .5f;
+        AddFace(center + z, x, y, rotation * Vector3.forward, vertices, normals, indices);
+        AddFace(center - z, -x, y, rotation * Vector3.back, vertices, normals, indices);
+        AddFace(center + x, -z, y, rotation * Vector3.right, vertices, normals, indices);
+        AddFace(center - x, z, y, rotation * Vector3.left, vertices, normals, indices);
+        AddFace(center + y, x, -z, rotation * Vector3.up, vertices, normals, indices);
+        AddFace(center - y, x, z, rotation * Vector3.down, vertices, normals, indices);
+    }
+
+    private static void AddFace(Vector3 center, Vector3 u, Vector3 v, Vector3 normal,
+        System.Collections.Generic.List<Vector3> vertices, System.Collections.Generic.List<Vector3> normals,
+        System.Collections.Generic.List<int> indices)
+    {
+        int first = vertices.Count;
+        vertices.Add(center - u - v); vertices.Add(center + u - v);
+        vertices.Add(center + u + v); vertices.Add(center - u + v);
+        for (int i = 0; i < 4; i++) normals.Add(normal);
+        indices.Add(first); indices.Add(first + 1); indices.Add(first + 2);
+        indices.Add(first); indices.Add(first + 2); indices.Add(first + 3);
     }
 }

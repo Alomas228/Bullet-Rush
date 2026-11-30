@@ -135,14 +135,12 @@ public class PlayerHealth : MonoBehaviour
         // ============================================
         // LEADERBOARD METRICS
         // ============================================
-        RunMetrics metrics =
-            FindAnyObjectByType<RunMetrics>();
+        RunMetrics metrics = RunMetrics.Instance;
         if (metrics != null)
             metrics.OnPlayerDamaged(damage);
 
         // Сброс комбо при получении урона
-        ComboSystem combo =
-            FindAnyObjectByType<ComboSystem>();
+        ComboSystem combo = ComboSystem.Instance;
         if (combo != null)
             combo.OnPlayerHit();
 

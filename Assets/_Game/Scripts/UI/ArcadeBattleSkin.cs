@@ -5,6 +5,18 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+public sealed class VitalsScale : MonoBehaviour
+{
+    private void LateUpdate()
+    {
+        if(transform.parent is RectTransform parent)
+        {
+            float scale=Mathf.Clamp((parent.rect.width-118f)/466f,.55f,1.16f);
+            transform.localScale=Vector3.one*scale;
+        }
+    }
+}
+
 /// <summary>
 /// Скину боевого интерфейса в том же стиле, что и меню
 /// (ArcadeMenuSkin): те же панели, кнопки, слайдеры и шрифты.
@@ -420,6 +432,7 @@ public sealed class ArcadeBattleSkin : MonoBehaviour
         var left = new Vector2(0, 1);
         var middle = Vector2.one * .5f;
         var strip = ArcadeUiFactory.At(gameplay, "Vitals", right, right, new Vector2(-22, -20), new Vector2(466, 90));
+        strip.gameObject.AddComponent<VitalsScale>();
         ArcadeUiFactory.Image(strip, ArcadeKitAssets.CutPanel, ArcadeUiTheme.Ink, true);
         strip.gameObject.AddComponent<ActiveBoostHud>().Build(strip);
         strip.gameObject.AddComponent<RunAmmoHud>().Build(strip);
@@ -429,21 +442,21 @@ public sealed class ArcadeBattleSkin : MonoBehaviour
         if (health != null)
         {
             health.SetParent(strip, false);
-            UiArtboard.Place(health, left, left, new Vector2(12,-12), new Vector2(188,34));
+            UiArtboard.Place(health, left, left, new Vector2(12,-8), new Vector2(214,42));
             var hp = ArcadeUiFactory.Label(ArcadeUiFactory.Stretch(health, "HealthValue"), "",
-                ArcadeKitAssets.BodyBold, 21, MenuSheet.Paper, TextAlignmentOptions.Center);
+                ArcadeKitAssets.BodyBold, 26, Color.white, TextAlignmentOptions.Center);
             AddShadowText(hp, new Vector2(0,-1), .65f);
             var binding = FindAnyObjectByType<GameplayUI>(FindObjectsInactive.Include);
             if (binding != null) binding.BindHealthLabel(hp);
         }
-        MoveHudText(gameplay, strip, "WaveCounter", new Vector2(213,-8), new Vector2(237,45), 20);
+        MoveHudText(gameplay, strip, "WaveCounter", new Vector2(235,-6), new Vector2(221,46), 23);
         if (strip.Find("WaveCounter")?.GetComponent<TMP_Text>() is TMP_Text waveStatus)
         {
             waveStatus.textWrappingMode = TextWrappingModes.NoWrap;
             waveStatus.richText = true;
         }
-        MoveHudText(gameplay, strip, "ScoreText", new Vector2(14,-50), new Vector2(184,31), 18);
-        MoveHudText(gameplay, strip, "CoinsText", new Vector2(243,-50), new Vector2(190,31), 18);
+        MoveHudText(gameplay, strip, "ScoreText", new Vector2(14,-50), new Vector2(184,31), 22);
+        MoveHudText(gameplay, strip, "CoinsText", new Vector2(243,-50), new Vector2(190,31), 22);
         ArcadeUiFactory.Icon(strip, "Coins", "coin", ArcadeUiTheme.Gold, left, left,
             new Vector2(214,-55), new Vector2(20,20));
         if (hud.Find("PersonalBestHUD") is RectTransform personal)
@@ -457,7 +470,7 @@ public sealed class ArcadeBattleSkin : MonoBehaviour
                 UiArtboard.Place(best.rectTransform, left, left, new Vector2(0, -row++ * 33), new Vector2(310,32));
                 best.alignment = TextAlignmentOptions.Left;
                 best.font = ArcadeKitAssets.BodyBold;
-                best.fontSize = 19;
+                best.fontSize = 22;
                 best.color = MenuSheet.Paper;
                 AddShadowText(best, new Vector2(1,-2), .85f);
             }

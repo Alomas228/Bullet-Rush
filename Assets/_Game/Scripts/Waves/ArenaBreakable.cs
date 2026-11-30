@@ -38,7 +38,7 @@ public sealed class ArenaBreakable : MonoBehaviour
 
         float radius = kind == Kind.Coolant ? 4.2f : 3.2f;
         VfxFactory.TrySpawnExplosion(center, radius, kind == Kind.Coolant ? new Color(.36f, .78f, .93f) : new Color(1f,.52f,.18f));
-        Enemy[] enemies = Enemy.SnapshotAlive();
+        using var snapshot = Enemy.RentAliveSnapshot(out var enemies);
         int eventId = DamageEventId.Next();
         foreach (Enemy enemy in enemies)
         {

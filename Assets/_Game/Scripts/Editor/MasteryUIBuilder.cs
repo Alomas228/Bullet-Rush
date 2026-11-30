@@ -152,7 +152,7 @@ public static class MasteryUIBuilder
         text.fontSize = size;
         text.alignment = TextAlignmentOptions.Center;
         text.color = size >= 26f ? ArcadeUiTheme.GoldBright : ArcadeUiTheme.TextPrimary;
-        text.enableWordWrapping = true;
+        text.textWrappingMode = TextWrappingModes.Normal;
         text.raycastTarget = false;
         return text;
     }

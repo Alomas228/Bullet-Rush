@@ -158,8 +158,11 @@ public class GameplayUI : MonoBehaviour, ILangRefreshable
                 cachedHealth = health;
 
                 healthSlider.value = health;
+                float fraction = Mathf.Clamp01(health / Mathf.Max(1f,maxHealth));
+                if(healthSlider.fillRect != null && healthSlider.fillRect.TryGetComponent<Image>(out var fill))
+                    fill.color = fraction > .5f ? Color.Lerp(new Color32(242,178,64,255),new Color32(91,196,112,255),(fraction-.5f)*2f) : Color.Lerp(new Color32(218,65,62,255),new Color32(242,178,64,255),fraction*2f);
                 if (healthLabel != null)
-                    healthLabel.SetText("{0}/{1}", Mathf.Ceil(health), Mathf.Ceil(maxHealth));
+                    healthLabel.SetText("HP {0} / {1}", Mathf.Ceil(health), Mathf.Ceil(maxHealth));
             }
         }
 

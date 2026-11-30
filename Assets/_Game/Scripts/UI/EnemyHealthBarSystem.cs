@@ -644,8 +644,7 @@ public static class EnemyHealthBarSystem
 
         EnemyHealthBarView[] strays =
             Object.FindObjectsByType<EnemyHealthBarView>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
 
         if (strays.Length == 0)
             return;

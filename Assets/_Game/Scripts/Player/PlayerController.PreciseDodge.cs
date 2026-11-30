@@ -15,7 +15,7 @@ public partial class PlayerController
         preciseDodgeAwarded = true;
         recentDodges.Enqueue(attackId);
         if (recentDodges.Count > 128) dodgedAttacks.Remove(recentDodges.Dequeue());
-        FindAnyObjectByType<RunMetrics>()?.RecordDashDodged();
+        RunMetrics.Instance?.RecordDashDodged();
         if (bonusSettings == null) bonusSettings = BonusSettings.Instance;
         if (bonusSettings != null)
             ScoreManager.Instance?.AddBonus(bonusSettings.dashDodgeBonus, Lang.Get("bonus.dash_dodge"));

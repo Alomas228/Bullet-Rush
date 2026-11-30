@@ -633,7 +633,7 @@ public sealed partial class ArcadeMenuSkin
         var logo = ArcadeUiFactory.Label(ArcadeUiFactory.Stretch(brand, "Wordmark", 12, 6, 12, 6),
             "BULLET <color=#E9C794>RUSH</color>", ArcadeKitAssets.Display, 36,
             MenuSheet.Paper, TextAlignmentOptions.Center);
-        logo.enableWordWrapping = false;
+        logo.textWrappingMode = TextWrappingModes.NoWrap;
 
         RectTransform mapChip = ArcadeUiFactory.At(
             parent,

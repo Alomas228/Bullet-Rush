@@ -307,7 +307,7 @@ public static class ArcadeMenuCapture
 
     private static void ApplyMode(string mode, ArcadeMenuSkin skin)
     {
-        MainMenuUI menu = UnityEngine.Object.FindFirstObjectByType<MainMenuUI>(
+        MainMenuUI menu = UnityEngine.Object.FindAnyObjectByType<MainMenuUI>(
             FindObjectsInactive.Include
         );
 

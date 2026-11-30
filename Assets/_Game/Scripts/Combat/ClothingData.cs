@@ -75,11 +75,11 @@ public class ClothingData : ScriptableObject
     public string LocalizedDescription =>
         Lang.GetOr("clo." + langKey + ".desc", description) + ProtectionDescription;
 
-    public string ProtectionDescription => string.IsNullOrEmpty(MapPerkDescription) ? "" : "\n"+GameplayJourney.T("Защита по владению:","Owned protection:","Satin alma korumasi:")+MapPerkDescription;
+    public string ProtectionDescription => string.IsNullOrEmpty(MapPerkDescription) ? "" : "\n"+GameplayJourney.T("Защита персонажа:","Fighter protection:","Karakter korumasi:")+MapPerkDescription;
 
     private string MapPerkDescription => langKey switch
     {
-        "astronaut" => "\n" + Lang.GetOr("map_perk.astronaut", "Space: oxygen capacity 36s instead of 10s."),
+        "astronaut" => "\n" + Lang.GetOr("map_perk.astronaut", "Space: oxygen capacity 36s instead of 12s."),
         "cowboy" => "\n" + Lang.GetOr("map_perk.cowboy", "Desert: 55% less storm darkening."),
         "police" => "\n" + Lang.GetOr("map_perk.police", "City: 45% less traffic damage."),
         "winter" => "\n" + Lang.GetOr("map_perk.winter", "Mountains: 35% less boulder damage."),

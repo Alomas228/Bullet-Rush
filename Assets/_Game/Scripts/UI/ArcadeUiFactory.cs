@@ -111,7 +111,7 @@ public static class ArcadeUiFactory
         text.color = color;
         text.alignment = alignment;
         text.raycastTarget = false;
-        text.enableWordWrapping = true;
+        text.textWrappingMode = TextWrappingModes.Normal;
         text.overflowMode = TextOverflowModes.Overflow;
         text.richText = true;
 

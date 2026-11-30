@@ -222,7 +222,7 @@ public sealed class MasteryPanelUI : MonoBehaviour, ILangRefreshable
         runtimeDescription.fontSize = 14f;
         runtimeDescription.color = ArcadeUiTheme.TextSecondary;
         runtimeDescription.alignment = TextAlignmentOptions.TopLeft;
-        runtimeDescription.enableWordWrapping = true;
+        runtimeDescription.textWrappingMode = TextWrappingModes.Normal;
         runtimeDescription.overflowMode = TextOverflowModes.Ellipsis;
         runtimeDescription.raycastTarget = false;
     }

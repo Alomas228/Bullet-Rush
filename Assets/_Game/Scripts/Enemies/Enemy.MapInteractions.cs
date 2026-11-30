@@ -22,7 +22,16 @@ public partial class Enemy
         initialIceHealth = 0f;
     }
 
-    private void OnDisable() => ResetMapStatuses();
+    private void OnEnable()
+    {
+        if (!IsDead) RegisterAlive();
+    }
+
+    private void OnDisable()
+    {
+        UnregisterAlive();
+        ResetMapStatuses();
+    }
 
     private void InitializeMapStatuses()
     {

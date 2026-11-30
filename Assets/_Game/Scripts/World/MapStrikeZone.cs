@@ -347,9 +347,9 @@ public class MapStrikeZone : MonoBehaviour, IDangerZone
 
     private void DamageEnemies(Vector3 origin)
     {
-        Enemy[] enemies = Enemy.SnapshotAlive();
+        using var snapshot = Enemy.RentAliveSnapshot(out var enemies);
 
-        for (int i = 0; i < enemies.Length; i++)
+        for (int i = 0; i < enemies.Count; i++)
         {
             Enemy enemy = enemies[i];
 

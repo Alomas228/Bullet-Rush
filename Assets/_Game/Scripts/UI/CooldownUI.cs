@@ -103,6 +103,7 @@ public class CooldownUI : MonoBehaviour
             if (slider != null) slider.gameObject.SetActive(false);
         var bottom = new Vector2(.5f,0);
         row = ArcadeUiFactory.At(host, "Actions", bottom, bottom, new Vector2(0,22), new Vector2(300,64));
+        row.localScale=Vector3.one*1.2f;
         fire = new Slot(row, "Fire", UpgradeType.Weapon, "");
         dash = new Slot(row, "Dash", UpgradeType.MoveSpeed, "");
         shield = new Slot(row, "Ability Q", UpgradeType.Shield, "Q", () => abilityManager?.TryUseActive(0));
@@ -180,8 +181,8 @@ public class CooldownUI : MonoBehaviour
         if(!autoLayoutInitialized||autoMobile!=mobile)
         {
             autoLayoutInitialized=true; autoMobile=mobile;
-            autoRow.anchoredPosition=new Vector2(0,mobile?18:94);
-            autoRow.localScale=Vector3.one*(mobile ? .77f : 1f);
+            autoRow.anchoredPosition=new Vector2(0,mobile?18:108);
+            autoRow.localScale=Vector3.one*(mobile ? .90f : 1.2f);
         }
         if(visibleAutomatic!=count)
         {

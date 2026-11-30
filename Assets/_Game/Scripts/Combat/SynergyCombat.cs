@@ -32,7 +32,8 @@ public sealed class SynergyCombat : MonoBehaviour
         if (remaining <= 0) { Destroy(gameObject); return; }
         if (nextTick > 0 || Time.deltaTime <= 0) return;
         nextTick = 0.5f;
-        foreach (var enemy in Enemy.SnapshotAlive())
+        using var snapshot = Enemy.RentAliveSnapshot(out var enemies);
+        foreach (var enemy in enemies)
             if (enemy != null && !enemy.IsDead && (enemy.transform.position - transform.position).sqrMagnitude <= 2.2f * 2.2f)
                 enemy.TakeDamage(damage * 0.5f, false, DamageSource.Burn, 0, weapon, true);
     }
@@ -40,7 +41,8 @@ public sealed class SynergyCombat : MonoBehaviour
     public static void Discharge(Enemy source, float damage, string weapon)
     {
         int count = 0, id = DamageEventId.Next();
-        foreach (var enemy in Enemy.SnapshotAlive())
+        using var snapshot = Enemy.RentAliveSnapshot(out var enemies);
+        foreach (var enemy in enemies)
         {
             if (count >= 3) break;
             if (enemy == null || enemy == source || enemy.IsDead || (enemy.transform.position - source.transform.position).sqrMagnitude > 16) continue;

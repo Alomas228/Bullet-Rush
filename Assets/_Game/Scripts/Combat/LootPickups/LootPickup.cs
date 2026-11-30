@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class LootPickup : MonoBehaviour
 {
@@ -22,6 +23,13 @@ public class LootPickup : MonoBehaviour
     private RamLiftArena lootLift;
     private bool onLift;
     private static GameObject coinModel, healthModel;
+    private static readonly HashSet<LootPickup> activeLoot = new HashSet<LootPickup>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRegistry() => activeLoot.Clear();
+
+    private void OnEnable() => activeLoot.Add(this);
+    private void OnDisable() => activeLoot.Remove(this);
 
     public static void SpawnHealth(
         Vector3 position,
@@ -177,9 +185,13 @@ public class LootPickup : MonoBehaviour
         if (onLift)
         {
             float groundY = lootLift != null ? lootLift.transform.position.y + .5f : .5f;
-            Vector3 shift = Vector3.up * (groundY - restPosition.y);
-            restPosition += shift;
-            transform.position += shift;
+            float heightChange = groundY - restPosition.y;
+            if (!Mathf.Approximately(heightChange, 0f))
+            {
+                Vector3 shift = Vector3.up * heightChange;
+                restPosition += shift;
+                transform.position += shift;
+            }
             if (lootLift == null) onLift = false;
         }
         if (RamLiftArena.InTransit) return;
@@ -233,7 +245,9 @@ public class LootPickup : MonoBehaviour
 
     public static void ClearRunLoot()
     {
-        foreach (LootPickup loot in FindObjectsByType<LootPickup>())
+        using var lease = UnityEngine.Pool.ListPool<LootPickup>.Get(out var pickups);
+        pickups.AddRange(activeLoot);
+        foreach (LootPickup loot in pickups)
         {
             if (loot == null) continue;
             loot.gameObject.SetActive(false);
@@ -255,9 +269,6 @@ public class LootPickup : MonoBehaviour
         switch (lootType)
         {
             case LootType.Health:
-
-                PlayerHealth health =
-                    player.GetComponent<PlayerHealth>();
 
                 if (health != null && health.CurrentHealth < health.MaxHealth)
                 {

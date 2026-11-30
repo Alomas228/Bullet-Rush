@@ -31,11 +31,11 @@ public static class Tables
 
         var t = new Dictionary<string, string>
         {
-            { "map_perk.astronaut", "Космос: запас кислорода 36 сек. вместо 10." },
+            { "map_perk.astronaut", "Космос: запас кислорода 36 сек. вместо 12." },
             { "map_perk.police", "Город: урон от транспорта снижен на 45%." },
             { "map_perk.winter", "Горы: урон от камнепадов снижен на 35%." },
             { "map_perk.cowboy", "Пустыня: затемнение во время бури слабее на 55%." },
-        { "map_tip.oxygen", "Подбирайте баллоны. Покупка космонавта открывает запас кислорода 36 сек. для всех героев." },
+        { "map_tip.oxygen", "Подбирайте баллоны. У космонавта 36 секунд кислорода, у остальных героев 12." },
             { "oxygen.title", "КИСЛОРОД" },
             { "oxygen.low", "МАЛО O2" },
             { "oxygen.empty", "НЕТ O2" },
@@ -44,7 +44,7 @@ public static class Tables
             { "map_tip.ice", "Ледяную броню быстро плавит огонь. Уклоняйтесь от камнепадов." },
             { "map_tip.wet", "Волны мочат врагов: молнии сильнее и поражают больше целей." },
             { "map_tip.traffic", "Заманивайте врагов на путь транспорта, избегая столкновений." },
-        { "map_tip.storm", "Песчаная буря ограничивает обзор. Покупка ковбоя открывает защиту для всех героев." },
+        { "map_tip.storm", "Песчаная буря ограничивает обзор. Выбирайте ковбоя, чтобы уменьшить затемнение." },
             // ---------- Загрузка ----------
             { "boot.loading", "Загрузка" },
 
@@ -225,7 +225,7 @@ public static class Tables
             { "wave.elite_hunt_timer", "Элита ×{0} · {1} сек." },
             { "wave.elite_hunt_success", "Элита убита · +{0}" },
             { "wave.elite_hunt_eased", "Охота ослаблена" },
-            { "wave.reward_point", "Тайник · {0} сек. · 1: урон +12% / 2: лечение + монеты" },
+            { "wave.reward_point", "Тайник · {0} сек. · Подойди за наградой" },
             { "wave.reward_damage", "Награда · урон +12%" },
             { "wave.reward_recovery", "Награда · лечение +25% · +8 монет" },
 
@@ -787,11 +787,11 @@ public static class Tables
 
         var t = new Dictionary<string, string>
         {
-            { "map_perk.astronaut", "Uzay: oksijen kapasitesi 10 yerine 36 saniye." },
+            { "map_perk.astronaut", "Uzay: oksijen kapasitesi 12 yerine 36 saniye." },
             { "map_perk.police", "Sehir: trafik hasari %45 daha az." },
             { "map_perk.winter", "Daglar: kaya hasari %35 daha az." },
             { "map_perk.cowboy", "Col: firtina kararmasi %55 daha az." },
-        { "map_tip.oxygen", "Oksijen tuplerini topla. Astronot satin almak tum kahramanlara 36 saniye oksijen saglar." },
+        { "map_tip.oxygen", "Oksijen tuplerini topla. Astronot 36, diger kahramanlar 12 saniye oksijene sahip." },
             { "oxygen.title", "OKSIJEN" },
             { "oxygen.low", "AZ OKSIJEN" },
             { "oxygen.empty", "OKSIJEN YOK" },
@@ -800,7 +800,7 @@ public static class Tables
             { "map_tip.ice", "Ates buz zirhini hizla eritir. Kayalardan kacin." },
             { "map_tip.wet", "Dalgalar dusmanlari islatir: yildirim daha guclu ve daha cok hedefe ulasir." },
             { "map_tip.traffic", "Dusmanlari trafigin yoluna cek." },
-        { "map_tip.storm", "Firtina gorusu azaltir. Kovboy satin almak tum kahramanlara koruma saglar." },
+        { "map_tip.storm", "Firtina gorusu azaltir. Kovboy daha iyi gorus saglar." },
             // ---------- Загрузка ----------
             { "boot.loading", "Yükleniyor" },
 
@@ -981,7 +981,7 @@ public static class Tables
             { "wave.elite_hunt_timer", "Elit ×{0} · {1} sn." },
             { "wave.elite_hunt_success", "Elit öldürüldü · +{0}" },
             { "wave.elite_hunt_eased", "Av kolaylaştı" },
-            { "wave.reward_point", "Ödül · {0} sn. · 1: hasar +12% / 2: can + para" },
+            { "wave.reward_point", "Sandık · {0} sn. · Ödül için yaklaş" },
             { "wave.reward_damage", "Ödül · hasar +12%" },
             { "wave.reward_recovery", "Ödül · can +25% · +8 para" },
 
@@ -1543,11 +1543,11 @@ public static class Tables
 
         var t = new Dictionary<string, string>
         {
-            { "map_perk.astronaut", "Space: oxygen capacity 36s instead of 10s." },
+            { "map_perk.astronaut", "Space: oxygen capacity 36s instead of 12s." },
             { "map_perk.police", "City: 45% less traffic damage." },
             { "map_perk.winter", "Mountains: 35% less boulder damage." },
             { "map_perk.cowboy", "Desert: 55% less storm darkening." },
-            { "map_tip.oxygen", "Collect oxygen canisters around the arena. Without a spacesuit you have just 10 seconds." },
+            { "map_tip.oxygen", "Collect oxygen canisters. Astronaut has 36 seconds of oxygen; other fighters have 12." },
             { "oxygen.title", "OXYGEN" },
             { "oxygen.low", "LOW OXYGEN" },
             { "oxygen.empty", "NO OXYGEN" },
@@ -1556,7 +1556,7 @@ public static class Tables
             { "map_tip.ice", "Fire melts ice armor quickly. Dodge falling boulders." },
             { "map_tip.wet", "Surf wets enemies: lightning hits harder and reaches more targets." },
             { "map_tip.traffic", "Lure enemies into traffic while avoiding collisions." },
-        { "map_tip.storm", "Sandstorms restrict visibility. Owning Cowboy unlocks protection for every hero." },
+        { "map_tip.storm", "Sandstorms restrict visibility. Playing as Cowboy reduces the darkening." },
             // ---------- Loading ----------
             { "boot.loading", "Loading" },
 
@@ -1737,7 +1737,7 @@ public static class Tables
             { "wave.elite_hunt_timer", "Elite ×{0} · {1} sec." },
             { "wave.elite_hunt_success", "Elite slain · +{0}" },
             { "wave.elite_hunt_eased", "Hunt eased" },
-            { "wave.reward_point", "Cache · {0} sec. · 1: damage +12% / 2: heal + coins" },
+            { "wave.reward_point", "Cache · {0} sec. · Approach to claim a reward" },
             { "wave.reward_damage", "Reward · damage +12%" },
             { "wave.reward_recovery", "Reward · heal +25% · +8 coins" },
 

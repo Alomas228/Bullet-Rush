@@ -21,7 +21,7 @@ public sealed class MapSurvivalZones : MonoBehaviour
     }
     private readonly List<RecoverySite> sites = new List<RecoverySite>(RecoveryCount);
     private ForestRecoveryArt recoveryArt;
-    public const float DefaultOxygenSeconds = 10f;
+    public const float DefaultOxygenSeconds = 12f;
     public const float SuitOxygenSeconds = 36f;
     private const int TankCount = 8;
     private const float CollectRadius = 1.4f;
@@ -52,7 +52,7 @@ public sealed class MapSurvivalZones : MonoBehaviour
     {
         if (UpgradeManager.Instance == null) return false;
         foreach (ClothingData clothing in UpgradeManager.Instance.GetAvailableClothing())
-            if (clothing != null && clothing.MapPerkId == id && EquipmentManager.IsOwned(clothing)) return true;
+            if (clothing != null && clothing.MapPerkId == id && EquipmentManager.IsEquipped(clothing)) return true;
         return false;
     }
 

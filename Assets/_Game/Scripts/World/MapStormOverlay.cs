@@ -142,7 +142,7 @@ public class MapStormOverlay : MonoBehaviour
                     broadNoise,
                     fineNoise,
                     0.38f);
-                float alpha = Mathf.Lerp(0.77f, 1f, grain);
+                float alpha = Mathf.Lerp(0.92f, 1f, grain);
 
                 pixels[y * size + x] = new Color(
                     0.8f + grain * 0.2f,

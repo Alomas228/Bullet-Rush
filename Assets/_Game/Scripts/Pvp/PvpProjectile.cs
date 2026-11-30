@@ -5,6 +5,7 @@ public sealed class PvpProjectile : MonoBehaviour
 {
     private static readonly List<PvpProjectile> activeProjectiles =
         new List<PvpProjectile>(16);
+    private int activeIndex = -1;
 
     private Vector3 direction;
     private float speed;
@@ -28,13 +29,23 @@ public sealed class PvpProjectile : MonoBehaviour
 
     private void OnEnable()
     {
-        if (!activeProjectiles.Contains(this))
-            activeProjectiles.Add(this);
+        if (activeIndex >= 0) return;
+        activeIndex = activeProjectiles.Count;
+        activeProjectiles.Add(this);
     }
 
     private void OnDisable()
     {
-        activeProjectiles.Remove(this);
+        if (activeIndex < 0) return;
+        int last = activeProjectiles.Count - 1;
+        if (activeIndex < last)
+        {
+            PvpProjectile moved = activeProjectiles[last];
+            activeProjectiles[activeIndex] = moved;
+            moved.activeIndex = activeIndex;
+        }
+        if (activeIndex <= last) activeProjectiles.RemoveAt(last);
+        activeIndex = -1;
     }
 
     public void Initialize(Vector3 shotDirection, float shotSpeed, float shotDamage, bool playerOwned)

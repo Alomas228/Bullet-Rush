@@ -171,11 +171,8 @@ public class RunUpgrades : MonoBehaviour
 
         spreadBudget--;
 
-        Collider[] colliders = StructureQuery.OverlapSphere(
-            position,
-            RunBurnSpreadRadius,
-            out int found
-        );
+        using var overlap = StructureQuery.RentOverlapSphere(
+            position, RunBurnSpreadRadius, out Collider[] colliders, out int found);
 
         if (colliders == null)
             return;

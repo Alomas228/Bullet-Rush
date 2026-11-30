@@ -227,6 +227,7 @@ public class PlayerEquipmentApplier : MonoBehaviour
 
         Texture2D targetTexture = null;
         Mesh targetMesh = defaultMesh;
+        ClothingData gripClothing = null;
 
         string clothingName =
             EquipmentManager.EquippedClothingName;
@@ -251,6 +252,7 @@ public class PlayerEquipmentApplier : MonoBehaviour
                 if (data != null &&
                     EquipmentManager.IsOwned(data))
                 {
+                    gripClothing = data;
                     if (data.BodyMesh != null)
                         targetMesh = data.BodyMesh;
 
@@ -273,6 +275,8 @@ public class PlayerEquipmentApplier : MonoBehaviour
             bodyFilter.sharedMesh = targetMesh;
 
         ApplyBodyVisual(targetTexture, targetColor);
+        if (PlayerWeaponGripTrial.Enabled)
+            GetComponentInChildren<Weapon>(true)?.RefreshGripAppearance(gripClothing);
 
         if (!string.IsNullOrEmpty(clothingName))
         {
